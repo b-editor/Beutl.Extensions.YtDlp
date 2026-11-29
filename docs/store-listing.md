@@ -34,6 +34,7 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 - ダウンロードが終わると、再生ヘッドの位置にタイムラインへ追加します。
 - ダウンロード履歴から、ファイルをタイムラインへ追加し直せます。
 - yt-dlp は拡張機能の中からインストール・更新できます。
+- Beutl の `beutl-agent` MCP サーバーを使う AI エージェントが、検索、ダウンロード、タイムラインへの追加を行えます。
 
 ## 使い方
 
@@ -58,26 +59,26 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 Downloads videos and audio with yt-dlp and adds them to the Beutl timeline. The UI follows Beutl’s display language and supports English, Japanese, Simplified Chinese, Korean, and Spanish.
 ```
 
-## リリース 1.0.9
+## リリース 1.1.0
 
 | 項目 | 値 |
 | --- | --- |
-| バージョン | 1.0.9 |
+| バージョン | 1.1.0 |
 | 対応バージョン（targetVersion） | `2.0.0-preview.16` |
-| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.0.9.nupkg` |
+| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.0.nupkg` |
 
 対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.16` は「2.0.0-preview.16 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
 
 ### リリースの説明
 
 ```text
-Beutl 2.0.0-preview.16 に対応しました。機能の変更はありません。
+AI エージェント向けの MCP ツールを追加しました。Beutl の beutl-agent MCP サーバーを使うエージェントが、yt-dlp の状態確認とインストール、動画の検索と情報の取得、ダウンロード、タイムラインへの追加、ダウンロード履歴の参照を行えます。
 ```
 
-まだ公開していない場合は、古いリリースは作らずに 1.0.9 から公開してかまいません。そのときのリリースの説明は次のとおりです。
+まだ公開していない場合は、古いリリースは作らずに 1.1.0 から公開してかまいません。そのときのリリースの説明は次のとおりです。
 
 ```text
-最初のリリースです。YouTube / SoundCloud / ニコニコ動画 / Bilibili の検索、URL や Beutl のブラウザーからの取得、形式を選んだダウンロード、タイムラインへの自動追加、ダウンロード履歴、yt-dlp の自動インストールと更新に対応しています。
+最初のリリースです。YouTube / SoundCloud / ニコニコ動画 / Bilibili の検索、URL や Beutl のブラウザーからの取得、形式を選んだダウンロード、タイムラインへの自動追加、ダウンロード履歴、yt-dlp の自動インストールと更新、AI エージェント向けの MCP ツールに対応しています。
 ```
 
 ## スクリーンショット
