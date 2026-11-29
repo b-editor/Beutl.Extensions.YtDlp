@@ -255,6 +255,13 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
             if (!Path.IsPathFullyQualified(customDirectory))
                 throw new ArgumentException("outputDirectory must be an absolute path.");
             outputDirectory = Path.GetFullPath(customDirectory);
+            // An agent may only choose among the folders the user already writes downloads to.
+            string[] roots = GetAllowedRoots(editor, scene);
+            if (!roots.Any(root => SceneDownloadPaths.IsWithin(outputDirectory, root)))
+            {
+                throw new ArgumentException(
+                    $"outputDirectory must be inside one of these folders: {string.Join(", ", roots)}");
+            }
             history = scene != null ? DownloadHistoryStore.ForPath(SceneDownloadPaths.GetHistoryPath(scene)) : null;
         }
         else if (destination == DownloadDestination.Materials)
@@ -413,6 +420,24 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
         return editor.FindToolTab<YtDlpTabViewModel>()?.ResolveOutputDirectory()
             ?? SceneDownloadPaths.ResolveConfiguredDirectory(DownloaderSettings.OutputDirectory.Value)
             ?? SceneDownloadPaths.GetDefaultOutputDirectory(scene);
+    }
+
+    // The project folder, the output folder and the materials folder.
+    private string[] GetAllowedRoots(IEditorContext? editor, Scene? scene)
+    {
+        var roots = new List<string>();
+        if (editor != null && scene != null)
+        {
+            if (SceneDownloadPaths.GetProjectDirectory(scene) is { } project) roots.Add(project);
+            roots.Add(ResolveOutputDirectory(editor, scene));
+        }
+        else if (SceneDownloadPaths.ResolveConfiguredDirectory(DownloaderSettings.OutputDirectory.Value) is { } configured)
+        {
+            roots.Add(configured);
+        }
+
+        roots.Add(DownloadDestinations.GetMaterialsDirectory());
+        return roots.Distinct().ToArray();
     }
 
     private FormatPreset GetDefaultPreset()

@@ -44,7 +44,7 @@ public sealed partial class YtDlpMcpToolExtension
              "preset":{"type":"string","enum":["best","upTo1080p","upTo720p","audioOnly"],"description":"Format preset: best (H.264/MP4 preferred), up to 1080p, up to 720p, or audio only (M4A). Defaults to the preset in the extension settings. Ignored when formatId is given."},
              "formatId":{"type":"string","minLength":1,"description":"A formatId from ytdlp_get_info. A video-only format is merged with the best audio."},
              "destination":{"type":"string","enum":["outputFolder","materials"],"default":"outputFolder","description":"outputFolder is the folder set in the yt-dlp tab or the extension settings, or the project's resources/yt-dlp folder. materials is Beutl's shared materials folder (~/.beutl/materials/yt-dlp)."},
-             "outputDirectory":{"type":"string","minLength":1,"description":"Absolute folder to save to instead of the output folder. Cannot be combined with destination materials."},
+             "outputDirectory":{"type":"string","minLength":1,"description":"Absolute folder to save to instead of the output folder. It must be inside the project folder, the output folder or the materials folder (symbolic links are followed). Cannot be combined with destination materials."},
              "addToTimeline":{"type":"boolean","default":true},
              "startSeconds":{"type":"number","minimum":0,"description":"Start time in the scene. Defaults to the playhead at call start."},
              "layer":{"type":"integer","minimum":0,"default":0,"description":"Lowest layer to place on; actual placement is returned."}}

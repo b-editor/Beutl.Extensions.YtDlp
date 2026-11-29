@@ -119,6 +119,50 @@ public class McpToolTests
         Assert.That(File.Exists(Path.Combine(_root, "yt-dlp.download")), Is.False);
     }
 
+    [Test]
+    public async Task OutputDirectoryInsideTheProjectIsAccepted()
+    {
+        UseDownloadScript();
+        string directory = Path.Combine(_root, "footage", "new");
+
+        McpToolResult result = await InvokeAsync(YtDlpMcpToolExtension.DownloadTool,
+            JsonSerializer.Serialize(new { url = "https://example.org/video", outputDirectory = directory, addToTimeline = false }));
+
+        Assert.That(result.IsError, Is.False, Text(result));
+        Assert.That(File.Exists(Path.Combine(directory, "clip.mp4")), Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OutputDirectoryCannotLeadOutOfTheAllowedFolders(bool throughLink)
+    {
+        UseDownloadScript();
+        string outside = Path.Combine(Path.GetTempPath(), "Beutl.Extensions.YtDlp.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outside);
+        try
+        {
+            string directory = outside;
+            if (throughLink)
+            {
+                // A link inside the project folder that points outside of it.
+                directory = Path.Combine(_root, "link", "sub");
+                Directory.CreateSymbolicLink(Path.Combine(_root, "link"), outside);
+            }
+
+            McpToolResult result = await InvokeAsync(YtDlpMcpToolExtension.DownloadTool,
+                JsonSerializer.Serialize(new { url = "https://example.org/video", outputDirectory = directory, addToTimeline = false }));
+
+            Assert.That(result.IsError, Is.True);
+            Assert.That(Text(result), Does.Contain("must be inside"));
+            Assert.That(Directory.EnumerateFileSystemEntries(outside), Is.Empty);
+            Assert.That(File.Exists(Path.Combine(_root, "yt-dlp.called")), Is.False);
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
     [TestCase("ytsearch5:music")]
     [TestCase("/etc/passwd")]
     [TestCase("file:///etc/passwd")]
@@ -203,6 +247,24 @@ public class McpToolTests
 
     private static string Text(McpToolResult result)
         => string.Join("\n", result.Content.OfType<McpTextContent>().Select(c => c.Text));
+
+    private void UseDownloadScript()
+    {
+        UseYtDlpScript("""
+            touch "$0.called"
+            for arg do
+                if [ "$previous" = '-P' ]; then directory="$arg"; fi
+                previous="$arg"
+            done
+            if [ "$1" = '--dump-single-json' ]; then
+                printf '%s\n' '{"title":"Test video"}'
+            else
+                mkdir -p "$directory"
+                printf 'media' > "$directory/clip.mp4"
+                printf '[beutl:file]%s/clip.mp4\n' "$directory"
+            fi
+            """);
+    }
 
     private void UseYtDlpScript(string commands)
     {
