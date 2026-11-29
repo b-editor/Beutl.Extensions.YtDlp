@@ -27,8 +27,6 @@ namespace Beutl.Extensions.YtDlp.ViewModels;
 public sealed class YtDlpTabViewModel : IToolContext
 {
     private const int MaxLogLines = 200;
-    private static readonly string[] s_audioExtensions =
-        [".m4a", ".mp3", ".aac", ".opus", ".ogg", ".oga", ".wav", ".flac", ".wma"];
 
     private readonly ILogger _logger = Log.CreateLogger<YtDlpTabViewModel>();
     private readonly IEditorContext _editorContext;
@@ -64,7 +62,7 @@ public sealed class YtDlpTabViewModel : IToolContext
             .AddTo(_disposables);
 
         OutputDirectory = new ReactiveProperty<string>(_settings.OutputDirectory.Value ?? "").AddTo(_disposables);
-        DefaultOutputDirectory = GetProjectOutputDirectory();
+        DefaultOutputDirectory = SceneDownloadPaths.GetDefaultOutputDirectory(_scene);
         SessionHistoryHeader = OutputDirectory
             .Select(_ => string.Format(Strings.OutputFolderHeader, ResolveOutputDirectory()))
             .ToReadOnlyReactivePropertySlim("")
@@ -99,7 +97,7 @@ public sealed class YtDlpTabViewModel : IToolContext
         _materialsHistoryStore = DownloadHistoryStore.Materials;
         _materialsHistoryStore.EnsureLoaded();
         MaterialsHistory = _materialsHistoryStore.Items;
-        _sceneHistoryStore = DownloadHistoryStore.ForPath(GetSceneHistoryPath());
+        _sceneHistoryStore = DownloadHistoryStore.ForPath(SceneDownloadPaths.GetHistoryPath(_scene));
         _sceneHistoryStore.EnsureLoaded();
         History = _sceneHistoryStore.Items;
         HasSessionHistory = History.CollectionChangedAsObservable()
@@ -452,13 +450,7 @@ public sealed class YtDlpTabViewModel : IToolContext
 
     public string ResolveOutputDirectory()
     {
-        string? configured = OutputDirectory.Value?.Trim();
-        if (!string.IsNullOrEmpty(configured))
-        {
-            return Path.GetFullPath(Environment.ExpandEnvironmentVariables(configured));
-        }
-
-        return DefaultOutputDirectory;
+        return SceneDownloadPaths.ResolveConfiguredDirectory(OutputDirectory.Value) ?? DefaultOutputDirectory;
     }
 
     private void ReplaceSearchResults(VideoItem[] items)
@@ -517,20 +509,9 @@ public sealed class YtDlpTabViewModel : IToolContext
                 return;
             }
 
-            var adder = _editorContext.GetRequiredService<IElementAdder>();
-            MediaTime start = _clock.CurrentTime.Value;
-            MediaTime length = item.Duration is { } d && d > TimeSpan.Zero
-                ? MediaTime.FromTimeSpan(d)
-                : MediaTime.FromSeconds(5);
-
-            // A video import also creates an audio companion on the next layer, so reserve two layers.
-            bool isAudioOnly = s_audioExtensions.Contains(
-                Path.GetExtension(item.FilePath), StringComparer.OrdinalIgnoreCase);
-            int layer = LayerFinder.FindFreeLayer(_scene, start, length, isAudioOnly ? 1 : 2);
-
-            ElementAddResult result = await adder.AddAsync(
-                [new ElementDescription(start, length, layer, new ElementSource.File(item.FilePath))],
-                cancellationToken);
+            TimelinePlacement placement = await TimelineImporter.AddAsync(
+                _editorContext, _scene, item.FilePath, item.Duration, _clock.CurrentTime.Value, 0, cancellationToken);
+            ElementAddResult result = placement.Result;
             if (!result.IsSuccess)
             {
                 if (result.Failure is { } failure)
@@ -542,7 +523,8 @@ public sealed class YtDlpTabViewModel : IToolContext
                 return;
             }
 
-            _logger.LogInformation("Added {File} to the timeline at {Start} on layer {Layer}", item.FilePath, start.ToTimeSpan(), layer);
+            _logger.LogInformation("Added {File} to the timeline at {Start} on layer {Layer}",
+                item.FilePath, placement.Start.ToTimeSpan(), placement.Layer);
         }
         catch (OperationCanceledException)
         {
@@ -582,24 +564,6 @@ public sealed class YtDlpTabViewModel : IToolContext
     private FormatPresetItem FindPreset(FormatPreset preset)
     {
         return Presets.FirstOrDefault(p => p.Preset == preset) ?? Presets[0];
-    }
-
-    // <scene folder>/.beutl/yt-dlp-history.json, next to Beutl's own per-scene view state.
-    private string GetSceneHistoryPath()
-    {
-        string sceneDirectory = _scene.Uri is { } sceneUri
-            ? Path.GetDirectoryName(sceneUri.LocalPath) ?? Directory.GetCurrentDirectory()
-            : Directory.GetCurrentDirectory();
-        return Path.Combine(sceneDirectory, EditorConstants.BeutlFolder, DownloadHistoryStore.FileName);
-    }
-
-    private string GetProjectOutputDirectory()
-    {
-        string? projectDirectory = _scene.FindHierarchicalParent<Project>() is { Uri: { } projectUri }
-            ? Path.GetDirectoryName(projectUri.LocalPath)
-            : _scene.Uri is { } sceneUri ? Path.GetDirectoryName(sceneUri.LocalPath) : null;
-
-        return Path.Combine(projectDirectory ?? Directory.GetCurrentDirectory(), "resources", "yt-dlp");
     }
 
     // Called from the process reader thread.

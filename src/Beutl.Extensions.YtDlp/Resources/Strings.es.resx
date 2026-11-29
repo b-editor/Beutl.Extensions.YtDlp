@@ -7,6 +7,9 @@
   <data name="DownloaderName" xml:space="preserve">
     <value>Descargador de yt-dlp</value>
   </data>
+  <data name="McpToolsName" xml:space="preserve">
+    <value>Herramientas MCP de yt-dlp</value>
+  </data>
   <data name="AddToTimeline" xml:space="preserve">
     <value>Añadir a la línea de tiempo</value>
   </data>
