@@ -69,7 +69,9 @@ public class McpToolTests
                 printf '[beutl:file]%s/clip.mp4\n' "$directory"
             fi
             """);
-        _scene.AddChild(new Element { Start = { Value = MediaTime.FromSeconds(1) }, Length = { Value = MediaTime.FromSeconds(4) }, ZIndex = { Value = 2 } });
+        _scene.AddChild(
+            new Element { Start = { Value = MediaTime.FromSeconds(1) }, Length = { Value = MediaTime.FromSeconds(4) }, ZIndex = { Value = 2 } },
+            ElementOverlapHandling.Auto, true);
 
         McpToolResult result = await InvokeAsync(YtDlpMcpToolExtension.DownloadTool, """
             {"url":"example.org/watch?v=1","formatId":"137","startSeconds":2,"layer":1}

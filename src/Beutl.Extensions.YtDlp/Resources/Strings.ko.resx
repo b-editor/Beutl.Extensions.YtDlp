@@ -130,6 +130,9 @@
   <data name="InstallNotice" xml:space="preserve">
     <value>다운로드할 콘텐츠의 이용 약관과 저작권을 직접 확인하세요.</value>
   </data>
+  <data name="Next" xml:space="preserve">
+    <value>다음</value>
+  </data>
   <data name="ExecutablePath" xml:space="preserve">
     <value>yt-dlp 실행 파일</value>
   </data>

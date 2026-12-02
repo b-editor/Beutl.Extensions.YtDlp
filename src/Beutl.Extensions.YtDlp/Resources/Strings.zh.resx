@@ -130,6 +130,9 @@
   <data name="InstallNotice" xml:space="preserve">
     <value>下载内容前，请自行确认其使用条款和版权要求。</value>
   </data>
+  <data name="Next" xml:space="preserve">
+    <value>下一步</value>
+  </data>
   <data name="ExecutablePath" xml:space="preserve">
     <value>yt-dlp 可执行文件</value>
   </data>

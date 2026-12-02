@@ -130,6 +130,9 @@
   <data name="InstallNotice" xml:space="preserve">
     <value>You are responsible for checking the terms of use and copyright of the content you download.</value>
   </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
   <data name="ExecutablePath" xml:space="preserve">
     <value>yt-dlp executable</value>
   </data>
