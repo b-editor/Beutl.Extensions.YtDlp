@@ -14,7 +14,7 @@
                   x:CompileBindings="True"
                   x:DataType="viewModels:YtDlpInstallDialogViewModel"
                   CloseButtonText="{x:Static lang:Strings.Cancel}"
-                  PrimaryButtonText="{x:Static lang:Strings.Next}"
+                  PrimaryButtonText="{x:Static res:Strings.Next}"
                   mc:Ignorable="d">
     <ui:FAContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">440</x:Double>
