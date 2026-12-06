@@ -45,7 +45,7 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 
 ## 動作要件
 
-- Beutl 2.0.0-preview.17 以降
+- Beutl 2.0.0-preview.18 以降
 - FFmpeg（映像と音声の結合に使います。YouTube の動画をダウンロードするには必須です。Beutl がインストールしたものを自動で検出します）
 
 ## 利用上の注意
@@ -59,23 +59,23 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 Downloads videos and audio with yt-dlp and adds them to the Beutl timeline. The UI follows Beutl’s display language and supports English, Japanese, Simplified Chinese, Korean, and Spanish.
 ```
 
-## リリース 1.1.1
+## リリース 1.1.2
 
 | 項目 | 値 |
 | --- | --- |
-| バージョン | 1.1.1 |
-| 対応バージョン（targetVersion） | `2.0.0-preview.17` |
-| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.1.nupkg` |
+| バージョン | 1.1.2 |
+| 対応バージョン（targetVersion） | `2.0.0-preview.18` |
+| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.2.nupkg` |
 
-対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.17` は「2.0.0-preview.17 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
+対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.18` は「2.0.0-preview.18 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
 
 ### リリースの説明
 
 ```text
-AI エージェント向けの MCP ツールを追加し、Beutl 2.0.0-preview.17 に対応しました。Beutl の beutl-agent MCP サーバーを使うエージェントが、yt-dlp の状態確認とインストール、動画の検索と情報の取得、ダウンロード、タイムラインへの追加、ダウンロード履歴の参照を行えます。
+Beutl 2.0.0-preview.18 に対応しました。機能の変更はありません。
 ```
 
-まだ公開していない場合は、古いリリースは作らずに 1.1.1 から公開してかまいません。そのときのリリースの説明は次のとおりです。
+まだ公開していない場合は、古いリリースは作らずに 1.1.2 から公開してかまいません。そのときのリリースの説明は次のとおりです。
 
 ```text
 最初のリリースです。YouTube / SoundCloud / ニコニコ動画 / Bilibili の検索、URL や Beutl のブラウザーからの取得、形式を選んだダウンロード、タイムラインへの自動追加、ダウンロード履歴、yt-dlp の自動インストールと更新、AI エージェント向けの MCP ツールに対応しています。
