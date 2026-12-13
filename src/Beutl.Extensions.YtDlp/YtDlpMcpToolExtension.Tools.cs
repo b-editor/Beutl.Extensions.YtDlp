@@ -14,7 +14,7 @@ public sealed partial class YtDlpMcpToolExtension
 
     private static IReadOnlyList<McpToolDefinition> CreateTools() => Array.AsReadOnly<McpToolDefinition>(
     [
-        new(StatusTool, "Reports whether yt-dlp and FFmpeg are available, the yt-dlp version, and where downloads to the output folder and the materials folder are saved for the scene selected in Beutl. Without FFmpeg, video and audio cannot be merged, so downloads fall back to lower-quality single-file formats.", Input("""
+        new(StatusTool, "Reports whether yt-dlp and FFmpeg are available, the yt-dlp version, and where downloads to the output folder and the materials folder are saved for the current scene (for a call from a Beutl Agent tab thread, that thread's scene; otherwise the one selected in Beutl). Without FFmpeg, video and audio cannot be merged, so downloads fall back to lower-quality single-file formats.", Input("""
             {"refresh":{"type":"boolean","default":false,"description":"Detect yt-dlp and FFmpeg again, for example after installing them outside Beutl."}}
             """, []))
         {
@@ -39,7 +39,7 @@ public sealed partial class YtDlpMcpToolExtension
         {
             Title = "Get video info", ReadOnlyHint = true, DestructiveHint = false, IdempotentHint = true, OpenWorldHint = true
         },
-        new(DownloadTool, $"Downloads one video or its audio with yt-dlp, records it in the download history shown in the yt-dlp tab, and by default adds it to the scene selected in Beutl when the call started. A video becomes a video element with its audio on the next layer; both are placed on the lowest free, unlocked layers at or above layer, and the actual placement and element IDs are returned. Adding supports Undo. Downloads can take minutes; cancel the request to stop yt-dlp. Only download content that its rights holder and the site's terms allow.", Input("""
+        new(DownloadTool, $"Downloads one video or its audio with yt-dlp, records it in the download history shown in the yt-dlp tab, and by default adds it to the current scene (for a call from a Beutl Agent tab thread, that thread's scene; otherwise the one selected in Beutl when the call started). A video becomes a video element with its audio on the next layer; both are placed on the lowest free, unlocked layers at or above layer, and the actual placement and element IDs are returned. Adding supports Undo. Downloads can take minutes; cancel the request to stop yt-dlp. Only download content that its rights holder and the site's terms allow.", Input("""
             {"url":{"type":"string","minLength":1,"description":"http(s) URL of a video page. Playlists are not supported."},
              "preset":{"type":"string","enum":["best","upTo1080p","upTo720p","audioOnly"],"description":"Format preset: best (H.264/MP4 preferred), up to 1080p, up to 720p, or audio only (M4A). Defaults to the preset in the extension settings. Ignored when formatId is given."},
              "formatId":{"type":"string","minLength":1,"description":"A formatId from ytdlp_get_info. A video-only format is merged with the best audio."},
@@ -52,7 +52,7 @@ public sealed partial class YtDlpMcpToolExtension
         {
             Title = "Download video", ReadOnlyHint = false, DestructiveHint = false, IdempotentHint = false, OpenWorldHint = true
         },
-        new(ListHistoryTool, "Lists files downloaded with yt-dlp, newest first: the history of the scene selected in Beutl (downloads to its output folder) and the materials history shared by every project. Entries whose file was moved or deleted are omitted.", Input("""
+        new(ListHistoryTool, "Lists files downloaded with yt-dlp, newest first: the history of the current scene (downloads to its output folder; the current scene is that of the calling thread for a Beutl Agent tab thread, otherwise the one selected in Beutl) and the materials history shared by every project. Entries whose file was moved or deleted are omitted.", Input("""
             {"limit":{"type":"integer","minimum":1,"maximum":200,"default":50,"description":"Maximum entries returned from each history."}}
             """, []))
         {
