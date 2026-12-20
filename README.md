@@ -73,7 +73,7 @@ Beutl が起動中のときは `beutl-agent` MCP サーバーに、起動して�
 
 ### Beutl を指定しない呼び出し
 
-`instanceId` を付けずに、インストールした MCP サーバーで実行した呼び出しには、シーンもエディターもありません。検索（`ytdlp_search`）、動画の情報（`ytdlp_get_info`）、yt-dlp のインストール（`ytdlp_install`）、状態の確認（`ytdlp_get_status`）、素材フォルダーの履歴（`ytdlp_list_history`）は、そのまま使えます。`ytdlp_download` は、`addToTimeline` を `false` にして、`destination` に `materials` を指定するか、設定の保存先を使う場合に動きます。タイムラインへの追加を求めると、Beutl を指定して呼び直すよう案内するエラーを返します。この呼び出しは、Beutl の設定画面で保存した拡張機能の設定を、プロファイルの `extensionsSettings.json` から読み込んで使います。
+`instanceId` を付けずに、インストールした MCP サーバーで実行した呼び出しには、シーンもエディターもありません。検索（`ytdlp_search`）、動画の情報（`ytdlp_get_info`）、yt-dlp のインストール（`ytdlp_install`）、状態の確認（`ytdlp_get_status`）、素材フォルダーの履歴（`ytdlp_list_history`）は、そのまま使えます。`ytdlp_download` は、`addToTimeline` を `false` にして、`destination` に `materials` を指定するか、設定の保存先を使う場合に動きます。履歴に残るのは素材フォルダーへのダウンロードだけです。タイムラインへの追加を求めると、Beutl を指定して呼び直すよう案内するエラーを返します。この呼び出しは、Beutl の設定画面で保存した拡張機能の設定を、プロファイルの `extensionsSettings.json` から読み込んで使います。
 
 エージェントに渡せる URL は http と https の動画ページだけです。プレイリストと、任意の yt-dlp 引数（カスタム引数）には対応していません。ダウンロードするコンテンツの権利と利用規約は、エージェントを使う場合もご自身で確認してください。
 
