@@ -25,7 +25,7 @@ UI は Beutl の表示言語に合わせて、日本語、英語、簡体字中�
 
 ## 動作要件
 
-- Beutl 2.0.0-preview.21 以降
+- Beutl 2.0.0-preview.22 以降
 - FFmpeg（映像と音声の結合と、音声の m4a への変換に使います。YouTube の動画は多くが映像と音声に分かれて提供されるため、実質的に必須です。Beutl がインストールしたもの（Windows・Linux は `~/.beutl/ffmpeg`、macOS は Homebrew の `ffmpeg@8`）と PATH 上のものから、実際に起動できるものを自動検出します）
 - yt-dlp は拡張機能からインストールできます。既に PATH 上にある場合はそれを使います。
 
@@ -51,7 +51,9 @@ Beutl のブラウザーで視聴ページを開き、ブラウザーメニュ�
 
 ## AI エージェントから使う
 
-Beutl が起動中のときだけ、`beutl-agent` MCP サーバーに次のツールが加わります。呼び出しは、エージェントが `instanceId` で指定した Beutl で実行されます。シーンを扱うツールは、呼び出し時に Beutl で選択されているシーンを対象にします。Beutl のエージェントタブのスレッドからの呼び出しは、そのスレッドのシーンが対象です。そのシーンのプロジェクトがバックグラウンドで読み込まれていて、画面に表示されていないこともあります。
+Beutl が起動中のときは `beutl-agent` MCP サーバーに、起動していないときも、Beutl の「AI エージェント」設定からインストールした MCP サーバーに、次のツールが加わります。ツールは、この拡張機能のパッケージ ID `Beutl.Extensions.YtDlp` を前に付けた名前で一覧に出ます（`ytdlp_get_status` なら `Beutl.Extensions.YtDlp.ytdlp_get_status`）。以下の表と説明では、パッケージ ID を省いた名前で書きます。
+
+エージェントが `instanceId` で Beutl を指定した呼び出しは、その Beutl で実行されます。シーンを扱うツールは、呼び出し時に Beutl で選択されているシーンを対象にします。Beutl のエージェントタブのスレッドからの呼び出しは、そのスレッドのシーンが対象です。そのシーンのプロジェクトがバックグラウンドで読み込まれていて、画面に表示されていないこともあります。
 
 | ツール | 内容 |
 | --- | --- |
@@ -69,16 +71,20 @@ Beutl が起動中のときだけ、`beutl-agent` MCP サーバーに次のツ�
 - 既定では、ダウンロードした動画を呼び出し時の再生ヘッドの位置に追加します。`startSeconds` と `layer` で位置を指定でき、指定したレイヤー以上の空いているレイヤーに置かれます。追加は元に戻せます。
 - ダウンロードを待つあいだにシーンを閉じた場合、ファイルの保存と履歴への記録だけを行い、タイムラインには追加しません。
 
+### Beutl を指定しない呼び出し
+
+`instanceId` を付けずに、インストールした MCP サーバーで実行した呼び出しには、シーンもエディターもありません。検索（`ytdlp_search`）、動画の情報（`ytdlp_get_info`）、yt-dlp のインストール（`ytdlp_install`）、状態の確認（`ytdlp_get_status`）、素材フォルダーの履歴（`ytdlp_list_history`）は、そのまま使えます。`ytdlp_download` は、`addToTimeline` を `false` にして、`destination` に `materials` を指定するか、設定の保存先を使う場合に動きます。タイムラインへの追加を求めると、Beutl を指定して呼び直すよう案内するエラーを返します。この呼び出しは、Beutl の設定画面で保存した拡張機能の設定を、プロファイルの `extensionsSettings.json` から読み込んで使います。
+
 エージェントに渡せる URL は http と https の動画ページだけです。プレイリストと、任意の yt-dlp 引数（カスタム引数）には対応していません。ダウンロードするコンテンツの権利と利用規約は、エージェントを使う場合もご自身で確認してください。
 
 ## 開発
 
 ### Beutl パッケージについて
 
-`Beutl.Extensibility.Sdk` の `2.0.0-preview.21` を使用します。
+`Beutl.Extensibility.Sdk` の `2.0.0-preview.22` を使用します。
 SDK のバージョンは `.csproj` の `Project` 要素に直接指定しており、必要なパッケージは
 `nuget.config` に登録された NuGet フィードから復元されます。
-ブラウザーメニューの API（`BrowserDownloadExtension.TryDownloadPageAsync`）は 2.0.0-preview.14 で、MCP ツールの API（`McpToolExtension`）は 2.0.0-preview.16 で追加されたため、これより前の SDK ではビルドできません。
+ブラウザーメニューの API（`BrowserDownloadExtension.TryDownloadPageAsync`）は 2.0.0-preview.14 で、MCP ツールの API（`McpToolExtension`）は 2.0.0-preview.16 で追加されたため、これより前の SDK ではビルドできません。MCP ツールの一覧上の名前にパッケージ ID が付き、インストールした MCP サーバーも拡張機能のツールを読み込むのは 2.0.0-preview.22 からです。
 
 ### ビルド・テスト
 
@@ -96,7 +102,7 @@ dotnet test Beutl.Extensions.YtDlp.slnx
 dotnet build src/Beutl.Extensions.YtDlp -c Debug -p:DebugApplication=true
 ```
 
-ブラウザーメニューからのダウンロードも、公開版の Beutl 2.0.0-preview.21 以降でそのまま試せます。
+ブラウザーメニューからのダウンロードも、公開版の Beutl 2.0.0-preview.22 以降でそのまま試せます。
 
 ### 公開手順
 
@@ -108,7 +114,7 @@ dotnet build src/Beutl.Extensions.YtDlp -c Debug -p:DebugApplication=true
    dotnet pack src/Beutl.Extensions.YtDlp -c Release
    ```
 
-3. [Beutl のデベロッパーページ](https://beutl.beditor.net/ja/developer)でリリースを作成し、`.nupkg` をアップロードします。対応バージョン（targetVersion）には SDK と同じ `2.0.0-preview.21` を入れます（NuGet のバージョン範囲として「これ以上」の意味になります）。
+3. [Beutl のデベロッパーページ](https://beutl.beditor.net/ja/developer)でリリースを作成し、`.nupkg` をアップロードします。対応バージョン（targetVersion）には SDK と同じ `2.0.0-preview.22` を入れます（NuGet のバージョン範囲として「これ以上」の意味になります）。
 4. ストアの掲載情報は [docs/store-listing.md](docs/store-listing.md)、アイコンは [assets/icon.png](assets/icon.png) を使います。
 
 ## License
