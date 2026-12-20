@@ -189,7 +189,46 @@ public class McpToolTests
             """{"url":"https://example.org/video"}""", editor: null);
 
         Assert.That(result.IsError, Is.True);
+        Assert.That(Text(result), Does.Contain("No Beutl editor is attached"));
         Assert.That(File.Exists(Path.Combine(_root, "yt-dlp.called")), Is.False);
+    }
+
+    [Test]
+    public async Task DownloadWithoutAnEditorAnswersWithAnErrorInsteadOfThrowing()
+    {
+        // As in the installed MCP server: no editor, and the call runs on a thread pool thread.
+        McpToolResult result = await Task.Run(async () => await InvokeAsync(YtDlpMcpToolExtension.DownloadTool,
+            """{"url":"https://example.org/video"}""", editor: null));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(Text(result), Does.Contain("No Beutl editor is attached").And.Contain("addToTimeline"));
+    }
+
+    [Test]
+    public async Task StatusAnswersWithoutAnEditor()
+    {
+        McpToolResult result = await InvokeAsync(YtDlpMcpToolExtension.StatusTool, "{}", editor: null);
+
+        Assert.That(result.IsError, Is.False, Text(result));
+        Assert.That(result.StructuredContent!.Value.GetProperty("sceneOpen").GetBoolean(), Is.False);
+    }
+
+    [Test]
+    public void TextsThatNameToolsUseTheListedNames()
+    {
+        // Beutl lists a tool as "<package ID>.<declared name>", and agents call it by that.
+        var bare = new System.Text.RegularExpressions.Regex(@"(?<!Beutl\.Extensions\.YtDlp\.)ytdlp_[a-z_]+");
+        Assert.Multiple(() =>
+        {
+            Assert.That(YtDlpMcpToolExtension.Listed(YtDlpMcpToolExtension.StatusTool), Is.EqualTo("Beutl.Extensions.YtDlp.ytdlp_get_status"));
+            foreach (McpToolDefinition tool in _tools.Tools)
+            {
+                Assert.That(bare.IsMatch(tool.Description ?? ""), Is.False, tool.Name);
+                Assert.That(bare.IsMatch(tool.InputSchema.GetRawText()), Is.False, tool.Name);
+            }
+
+            Assert.That(_tools.Capabilities, Is.Not.Null.And.Length.LessThanOrEqualTo(300));
+        });
     }
 
     [Test]
@@ -234,7 +273,7 @@ public class McpToolTests
         McpToolResult result = await InvokeAsync(YtDlpMcpToolExtension.GetInfoTool, """{"url":"https://example.org/video"}""");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(Text(result), Does.Contain(YtDlpMcpToolExtension.InstallTool));
+        Assert.That(Text(result), Does.Contain(YtDlpMcpToolExtension.Listed(YtDlpMcpToolExtension.InstallTool)));
     }
 
     private ValueTask<McpToolResult> InvokeAsync(string tool, string arguments)

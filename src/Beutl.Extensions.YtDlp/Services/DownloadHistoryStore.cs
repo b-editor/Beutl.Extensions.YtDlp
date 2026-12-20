@@ -28,6 +28,8 @@ public sealed class DownloadHistoryStore
         new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     private readonly ILogger _logger = Log.CreateLogger<DownloadHistoryStore>();
+    // The installed MCP server calls from several thread pool threads; the editor calls from the UI thread.
+    private readonly Lock _gate = new();
     private bool _loaded;
 
     public DownloadHistoryStore(string path)
@@ -52,6 +54,24 @@ public sealed class DownloadHistoryStore
     public ObservableCollection<DownloadHistoryItem> Items { get; } = [];
 
     public void EnsureLoaded()
+    {
+        lock (_gate)
+        {
+            LoadOnce();
+        }
+    }
+
+    // The newest entries, copied so that the caller can read them while another thread adds.
+    public DownloadHistoryItem[] Newest(int count)
+    {
+        lock (_gate)
+        {
+            LoadOnce();
+            return [.. Items.Take(count)];
+        }
+    }
+
+    private void LoadOnce()
     {
         if (_loaded) return;
         _loaded = true;
@@ -79,22 +99,28 @@ public sealed class DownloadHistoryStore
 
     public void Add(DownloadHistoryItem item)
     {
-        EnsureLoaded();
-        Items.Insert(0, item);
-        while (Items.Count > MaxEntries)
+        lock (_gate)
         {
-            Items.RemoveAt(Items.Count - 1);
-        }
+            LoadOnce();
+            Items.Insert(0, item);
+            while (Items.Count > MaxEntries)
+            {
+                Items.RemoveAt(Items.Count - 1);
+            }
 
-        Save();
+            Save();
+        }
     }
 
     public bool Remove(DownloadHistoryItem item)
     {
-        if (!Items.Remove(item)) return false;
+        lock (_gate)
+        {
+            if (!Items.Remove(item)) return false;
 
-        Save();
-        return true;
+            Save();
+            return true;
+        }
     }
 
     private void Save()
