@@ -332,7 +332,7 @@ public class McpToolTests
         }
     }
 
-    private sealed class TestServices : IEditorContextServices
+    internal sealed class TestServices : IEditorContextServices
     {
         public IExtensionProvider ExtensionProvider => throw new NotSupportedException();
 

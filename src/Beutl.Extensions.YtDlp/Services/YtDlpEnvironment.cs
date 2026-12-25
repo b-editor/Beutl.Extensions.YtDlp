@@ -1,5 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Beutl.Extensions.YtDlp.Settings;
 using Beutl.Logging;
+using Beutl.Serialization;
 using Microsoft.Extensions.Logging;
 using Reactive.Bindings;
 
@@ -8,8 +11,13 @@ namespace Beutl.Extensions.YtDlp.Services;
 // Shared, observable view of where yt-dlp/ffmpeg live and which yt-dlp version is installed.
 public sealed class YtDlpEnvironment(YtDlpSettings settings)
 {
-    private readonly ILogger _logger = Log.CreateLogger<YtDlpEnvironment>();
+    private static readonly ILogger s_logger = Log.CreateLogger<YtDlpEnvironment>();
+    private static readonly Lazy<YtDlpEnvironment> s_fallback = new(() => new YtDlpEnvironment(RestoreSavedSettings()));
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+
+    // The one that the extensions of this package share. Without YtDlpExtension (the installed MCP server loads only the tools and
+    // what they install) nothing restores the settings the editor saved for it, so they are read from the profile here.
+    public static YtDlpEnvironment Current => YtDlpExtension.Current?.Environment ?? s_fallback.Value;
 
     public YtDlpSettings Settings { get; } = settings;
 
@@ -55,7 +63,7 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
                     catch (Exception ex)
                     {
                         // A binary that cannot report its version is treated as unavailable.
-                        _logger.LogWarning(ex, "yt-dlp at {Path} could not be executed", executable);
+                        s_logger.LogWarning(ex, "yt-dlp at {Path} could not be executed", executable);
                         executable = null;
                     }
                 }
@@ -68,7 +76,7 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
                                     && string.Equals(executable, YtDlpLocator.ManagedExecutablePath, StringComparison.Ordinal)
                                     && !YtDlpLocator.IsUnpackagedBuild(executable);
 
-                _logger.LogInformation(
+                s_logger.LogInformation(
                     "yt-dlp: {Executable} ({Version}), ffmpeg: {FFmpeg}",
                     executable ?? "(not found)", version ?? "-", ffmpeg ?? "(PATH)");
             }
@@ -84,5 +92,26 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
     public YtDlpRunner? CreateRunner()
     {
         return ExecutablePath.Value is { } path ? new YtDlpRunner(path) : null;
+    }
+
+    private static YtDlpSettings RestoreSavedSettings()
+    {
+        var settings = new YtDlpSettings();
+        try
+        {
+            string path = Path.Combine(BeutlEnvironment.GetHomeDirectoryPath(), "extensionsSettings.json");
+            if (File.Exists(path)
+                && JsonNode.Parse(File.ReadAllText(path)) is JsonObject root
+                && root[typeof(YtDlpExtension).FullName!] is JsonObject saved)
+            {
+                CoreSerializer.PopulateFromJsonObject(settings, saved);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            s_logger.LogWarning(ex, "Could not read the saved yt-dlp settings; the defaults are used");
+        }
+
+        return settings;
     }
 }
