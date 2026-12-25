@@ -16,6 +16,9 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
 
     private YtDlpEnvironment Environment => environment ?? YtDlpEnvironment.Current;
 
+    // What the last installation of this session brought. The environment does not tell while the settings name another file.
+    public string? InstalledVersion { get; private set; }
+
     public override string Id => ComponentId;
 
     public override string DisplayName => "yt-dlp";
@@ -42,7 +45,7 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
 
         bool isManaged = executable == YtDlpLocator.ManagedExecutablePath;
         return new RuntimeComponentInfo(
-            environment.ExecutablePath.Value == executable ? environment.Version.Value : null,
+            environment.ExecutablePath.Value == executable ? environment.Version.Value : isManaged ? InstalledVersion : null,
             Path.GetDirectoryName(executable),
             isManaged ? RuntimeComponentOrigin.Beutl : RuntimeComponentOrigin.External)
         {
@@ -88,7 +91,7 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
         context.Report(Strings.CheckingInstallation);
         await context.MoveIntoPlaceAsync(
             files, YtDlpLocator.InstallDirectory,
-            () => new YtDlpRunner(YtDlpLocator.ManagedExecutablePath).GetVersionAsync(cancellationToken),
+            async () => InstalledVersion = await new YtDlpRunner(YtDlpLocator.ManagedExecutablePath).GetVersionAsync(cancellationToken),
             cancellationToken);
 
         // Before the installation ends, so that open tabs and the settings show the new version then.

@@ -100,7 +100,7 @@ public class YtDlpComponentTests
             Is.EqualTo(new RuntimeComponentInfo("2026.01.02", YtDlpLocator.InstallDirectory)));
 
         server.Publish("echo 2026.02.03");
-        var dialog = new YtDlpInstallDialogViewModel(host.Installer, environment);
+        var dialog = new YtDlpInstallDialogViewModel(host.Installer);
         await dialog.Install();
         Assert.Multiple(() =>
         {
@@ -126,13 +126,29 @@ public class YtDlpComponentTests
 
         // Either the file is not the one that the checksum is of, or its yt-dlp does not start.
         server.Publish(isDamaged ? "echo 2026.02.03" : "exit 1", isDamaged ? new string('0', 64) : null);
-        var dialog = new YtDlpInstallDialogViewModel(host.Installer, host.Environment);
+        var dialog = new YtDlpInstallDialogViewModel(host.Installer);
         await dialog.Install();
 
         Assert.That(dialog.Error.Value, Is.Not.Empty);
         Assert.That(host.Installer.Status.Failure?.Kind,
             Is.EqualTo(isDamaged ? RuntimeComponentFailureKind.Damaged : RuntimeComponentFailureKind.Other));
         Assert.That(await new YtDlpRunner(YtDlpLocator.ManagedExecutablePath).GetVersionAsync(), Is.EqualTo("2026.01.02"));
+    }
+
+    [Test]
+    public async Task TheVersionIsKnownWhereTheSettingsNameAFileThatIsNotThere()
+    {
+        using var server = new ReleaseServer("echo 2026.01.02");
+        using var host = new Host(server);
+        host.Environment.Settings.ExecutablePath.Value = Path.Combine(_root, "gone");
+        var dialog = new YtDlpInstallDialogViewModel(host.Installer);
+
+        await dialog.Install();
+
+        Assert.That(dialog.Status.Value, Does.Contain("2026.01.02"));
+        Assert.That(await host.FindInstalledAsync(),
+            Is.EqualTo(new RuntimeComponentInfo("2026.01.02", YtDlpLocator.InstallDirectory)));
+        Assert.That(host.Environment.IsAvailable.Value, Is.False, "The tab still tells of the file that is not there.");
     }
 
     [Test]

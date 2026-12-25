@@ -6,7 +6,7 @@ using Reactive.Bindings;
 namespace Beutl.Extensions.YtDlp.ViewModels;
 
 // Shows what the installer of yt-dlp does. Beutl's settings and its title bar show the same installation.
-public sealed class YtDlpInstallDialogViewModel(RuntimeComponentInstaller installer, YtDlpEnvironment environment)
+public sealed class YtDlpInstallDialogViewModel(RuntimeComponentInstaller installer)
 {
     public ReactiveProperty<bool> IsInstalling { get; } = new(false);
 
@@ -45,7 +45,7 @@ public sealed class YtDlpInstallDialogViewModel(RuntimeComponentInstaller instal
         if (result.IsInstalled)
         {
             Progress.Value = 1;
-            Status.Value = string.Format(Strings.InstalledVersion, environment.Version.Value);
+            Status.Value = string.Format(Strings.InstalledVersion, (installer.Component as YtDlpComponent)?.InstalledVersion);
         }
         else if (result.Failure is { Kind: not RuntimeComponentFailureKind.Declined } failure)
         {

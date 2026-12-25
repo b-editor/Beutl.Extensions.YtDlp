@@ -119,7 +119,7 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
 
         return Json(new
         {
-            version = Environment.Version.Value,
+            version = (installer.Component as YtDlpComponent)?.InstalledVersion,
             executablePath = Environment.ExecutablePath.Value,
             ffmpegAvailable = Environment.FFmpegLocation.Value != null,
         });
