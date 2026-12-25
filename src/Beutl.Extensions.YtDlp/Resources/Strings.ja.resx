@@ -325,32 +325,26 @@
   <data name="UnsupportedPlatform" xml:space="preserve">
     <value>この OS / CPU 向けの yt-dlp は配布されていません。手動でインストールし、設定で実行ファイルのパスを指定してください。</value>
   </data>
-  <data name="FetchingChecksums" xml:space="preserve">
-    <value>チェックサムを取得中 (1/5)</value>
-  </data>
   <data name="DownloadingAsset" xml:space="preserve">
-    <value>ダウンロード中 (2/5): {0}</value>
+    <value>ダウンロード中: {0}</value>
   </data>
   <data name="VerifyingDownload" xml:space="preserve">
-    <value>検証中 (3/5)</value>
+    <value>検証中</value>
   </data>
   <data name="ChecksumMismatch" xml:space="preserve">
     <value>ダウンロードしたファイルのチェックサムが一致しません。</value>
   </data>
   <data name="Extracting" xml:space="preserve">
-    <value>展開中 (4/5)</value>
+    <value>展開中</value>
   </data>
   <data name="CheckingInstallation" xml:space="preserve">
-    <value>動作確認中 (5/5)</value>
+    <value>動作確認中</value>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>完了 (yt-dlp {0})</value>
   </data>
   <data name="InstallFailed" xml:space="preserve">
     <value>失敗</value>
-  </data>
-  <data name="RestoredInstallation" xml:space="preserve">
-    <value>{0}&#10;以前のインストールに戻しました。</value>
   </data>
   <data name="MissingExecutableInArchive" xml:space="preserve">
     <value>展開したアーカイブに yt-dlp の実行ファイルが見つかりません。</value>

@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using Beutl.RuntimeComponents;
 
 namespace Beutl.Extensions.YtDlp.Services;
 
@@ -13,6 +15,9 @@ public enum HostPlatform
 public static class YtDlpReleaseAssets
 {
     public const string LatestReleaseBaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
+
+    // Limits how often one address may ask, so an installation does not depend on it.
+    public const string LatestReleaseApiUrl = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
 
     public const string ChecksumsAssetName = "SHA2-256SUMS";
 
@@ -51,8 +56,6 @@ public static class YtDlpReleaseAssets
         };
     }
 
-    public static Uri GetDownloadUri(string assetName) => new(LatestReleaseBaseUrl + assetName);
-
     // SHA2-256SUMS lines look like "<64 hex chars>  <file name>".
     public static string? FindChecksum(string checksumsText, string assetName)
     {
@@ -70,5 +73,20 @@ public static class YtDlpReleaseAssets
         }
 
         return null;
+    }
+
+    // What GitHub's API says of a release: its version, and how large its build for this machine is.
+    internal static RuntimeComponentRelease DescribeRelease(JsonElement release, string? assetName, string? installedVersion)
+    {
+        string? version = release.GetProperty("tag_name").GetString();
+        long? size = release.GetProperty("assets").EnumerateArray()
+            .Where(asset => asset.GetProperty("name").GetString() == assetName)
+            .Select(asset => (long?)asset.GetProperty("size").GetInt64())
+            .FirstOrDefault();
+        // The versions are dates, such as 2026.12.12, to which a nightly build adds the time.
+        bool isUpdate = Version.TryParse(version, out Version? latest)
+            && Version.TryParse(installedVersion, out Version? installed)
+            && latest > installed;
+        return new RuntimeComponentRelease(version, size, isUpdate);
     }
 }

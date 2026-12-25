@@ -138,10 +138,11 @@ public sealed class YtDlpExtension : BrowserDownloadExtension
 
     public static async Task ShowInstallDialogAsync()
     {
-        YtDlpEnvironment environment = Current?.Environment ?? new YtDlpEnvironment(new YtDlpSettings());
+        if (Current is not { } extension || YtDlpComponentExtension.Installer is not { } installer) return;
+
         var dialog = new YtDlpInstallDialog
         {
-            DataContext = new YtDlpInstallDialogViewModel(environment)
+            DataContext = new YtDlpInstallDialogViewModel(installer, extension.Environment)
         };
         await dialog.ShowAsync();
     }

@@ -325,32 +325,26 @@
   <data name="UnsupportedPlatform" xml:space="preserve">
     <value>No hay una versión de yt-dlp para este sistema operativo y procesador. Instálalo manualmente e indica la ruta del ejecutable en los ajustes.</value>
   </data>
-  <data name="FetchingChecksums" xml:space="preserve">
-    <value>Obteniendo sumas de verificación (1/5)</value>
-  </data>
   <data name="DownloadingAsset" xml:space="preserve">
-    <value>Descargando {0} (2/5)</value>
+    <value>Descargando {0}</value>
   </data>
   <data name="VerifyingDownload" xml:space="preserve">
-    <value>Verificando la descarga (3/5)</value>
+    <value>Verificando la descarga</value>
   </data>
   <data name="ChecksumMismatch" xml:space="preserve">
     <value>La suma de verificación del archivo descargado no coincide.</value>
   </data>
   <data name="Extracting" xml:space="preserve">
-    <value>Extrayendo archivos (4/5)</value>
+    <value>Extrayendo archivos</value>
   </data>
   <data name="CheckingInstallation" xml:space="preserve">
-    <value>Comprobando la instalación (5/5)</value>
+    <value>Comprobando la instalación</value>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>Se ha instalado yt-dlp {0}</value>
   </data>
   <data name="InstallFailed" xml:space="preserve">
     <value>Error de instalación</value>
-  </data>
-  <data name="RestoredInstallation" xml:space="preserve">
-    <value>{0}&#10;Se ha restaurado la instalación anterior.</value>
   </data>
   <data name="MissingExecutableInArchive" xml:space="preserve">
     <value>El archivo descomprimido no contiene el ejecutable de yt-dlp.</value>
