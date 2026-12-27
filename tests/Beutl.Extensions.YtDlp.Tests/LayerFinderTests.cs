@@ -1,4 +1,5 @@
 using Beutl.Extensions.YtDlp.Services;
+using Beutl.Graphics;
 using Beutl.ProjectSystem;
 
 namespace Beutl.Extensions.YtDlp.Tests;
@@ -94,6 +95,29 @@ public class LayerFinderTests
             Assert.That(LayerFinder.FindFreeLayer(scene, new MediaTime(1), new MediaTime(1), 2), Is.EqualTo(2));
             Assert.That(LayerFinder.FindFreeLayer(scene, new MediaTime(2), new MediaTime(1), 2), Is.EqualTo(0));
             Assert.That(LayerFinder.FindFreeLayer(scene, MediaTime.Zero, MediaTime.Zero, 2), Is.EqualTo(0));
+        });
+    }
+
+    [TestCase(false, 1)]
+    [TestCase(true, 3)]
+    public void RowsOfALockedGroupAreSkipped(bool locked, int expected)
+    {
+        var group = new Element { Length = { Value = Seconds(10) }, IsLocked = { Value = locked } };
+        group.AddObject(new DrawableGroup());
+        group.Objects.OfType<PortalObject>().Single().Count.Value = 2;
+        var scene = new Scene();
+        scene.Children.Add(group);
+
+        int layer = LayerFinder.FindFreeLayer(scene, Seconds(5), Seconds(2), 2);
+        var placed = new Element { ZIndex = { Value = layer }, Start = { Value = Seconds(5) }, Length = { Value = Seconds(2) } };
+        scene.Children.Add(placed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(layer, Is.EqualTo(expected));
+            Assert.That(scene.IsElementLocked(placed), Is.False);
+            // Only for as long as the group lasts.
+            Assert.That(LayerFinder.FindFreeLayer(scene, Seconds(10), Seconds(2)), Is.EqualTo(0));
         });
     }
 }
