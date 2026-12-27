@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Beutl.Editor.Services;
 using Beutl.Extensibility;
 using Beutl.Extensions.YtDlp.Models;
@@ -8,7 +7,7 @@ using Beutl.Extensions.YtDlp.Services;
 using Beutl.Extensions.YtDlp.Settings;
 using Beutl.Extensions.YtDlp.ViewModels;
 using Beutl.Logging;
-using Beutl.Serialization;
+using Beutl.RuntimeComponents;
 using Microsoft.Extensions.DependencyInjection;
 using Beutl.ProjectSystem;
 using Microsoft.Extensions.Logging;
@@ -22,20 +21,19 @@ namespace Beutl.Extensions.YtDlp;
 public sealed partial class YtDlpMcpToolExtension : McpToolExtension
 {
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
-    private static readonly SemaphoreSlim s_installLock = new(1, 1);
 
     private readonly ILogger _logger = Log.CreateLogger<YtDlpMcpToolExtension>();
     private readonly YtDlpEnvironment? _environment;
-    private readonly Lock _fallbackGate = new();
-    private YtDlpEnvironment? _fallbackEnvironment;
+    private readonly RuntimeComponentInstaller? _installer;
 
     public YtDlpMcpToolExtension()
     {
     }
 
-    internal YtDlpMcpToolExtension(YtDlpEnvironment environment)
+    internal YtDlpMcpToolExtension(YtDlpEnvironment environment, RuntimeComponentInstaller? installer = null)
     {
         _environment = environment;
+        _installer = installer;
     }
 
     public override string Name => "yt-dlp MCP Tools";
@@ -47,42 +45,7 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
 
     public override IReadOnlyList<McpToolDefinition> Tools { get; } = CreateTools();
 
-    // Extensions in one package load together, so YtDlpExtension normally provides the environment.
-    private YtDlpEnvironment Environment
-        => _environment ?? YtDlpExtension.Current?.Environment
-            ?? GetFallbackEnvironment();
-
-    // Without YtDlpExtension (the installed MCP server loads only the tool extensions) nothing restores the settings the
-    // editor saved for it, so they are read from the profile here. Calls run on several threads there, so the environment is
-    // created once.
-    private YtDlpEnvironment GetFallbackEnvironment()
-    {
-        lock (_fallbackGate)
-        {
-            return _fallbackEnvironment ??= new YtDlpEnvironment(RestoreSavedSettings());
-        }
-    }
-
-    private YtDlpSettings RestoreSavedSettings()
-    {
-        var settings = new YtDlpSettings();
-        try
-        {
-            string path = Path.Combine(BeutlEnvironment.GetHomeDirectoryPath(), "extensionsSettings.json");
-            if (File.Exists(path)
-                && JsonNode.Parse(File.ReadAllText(path)) is JsonObject root
-                && root[typeof(YtDlpExtension).FullName!] is JsonObject saved)
-            {
-                CoreSerializer.PopulateFromJsonObject(settings, saved);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            _logger.LogWarning(ex, "Could not read the saved yt-dlp settings; the defaults are used");
-        }
-
-        return settings;
-    }
+    private YtDlpEnvironment Environment => _environment ?? YtDlpEnvironment.Current;
 
     // Not Settings: that would hide Extension.Settings and show a second settings page.
     private YtDlpSettings DownloaderSettings => Environment.Settings;
@@ -142,30 +105,24 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
 
     private async Task<McpToolResult> InstallAsync(CancellationToken cancellationToken)
     {
-        if (!await s_installLock.WaitAsync(0, cancellationToken))
-            return McpToolResult.Error("yt-dlp is already being installed.");
+        if ((_installer ?? YtDlpComponentExtension.Installer) is not { } installer)
+            throw new InvalidOperationException("yt-dlp cannot be installed, as its extension is not loaded.");
 
-        try
+        // The tool updates yt-dlp as well, so it is installed over what is there. Canceling the call leaves the installation to go on.
+        RuntimeComponentResult result = await installer.InstallAsync(reinstall: true, cancellationToken);
+        if (!result.IsInstalled)
         {
-            var installer = new YtDlpInstaller();
-            await installer.InstallAsync(cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (installer.InstalledVersion.Value is not { } version)
-                return McpToolResult.Error(installer.Error.Value is { Length: > 0 } error ? error : Strings.InstallFailed);
+            return McpToolResult.Error(result.Failure is { Kind: not RuntimeComponentFailureKind.Declined } failure
+                ? failure.Message
+                : "The user canceled the installation of yt-dlp.");
+        }
 
-            // Re-resolve so open tool tabs pick up the new binary and version.
-            await Environment.RefreshAsync(CancellationToken.None);
-            return Json(new
-            {
-                version,
-                executablePath = Environment.ExecutablePath.Value,
-                ffmpegAvailable = Environment.FFmpegLocation.Value != null,
-            });
-        }
-        finally
+        return Json(new
         {
-            s_installLock.Release();
-        }
+            version = (installer.Component as YtDlpComponent)?.InstalledVersion,
+            executablePath = Environment.ExecutablePath.Value,
+            ffmpegAvailable = Environment.FFmpegLocation.Value != null,
+        });
     }
 
     private async Task<McpToolResult> SearchAsync(JsonElement arguments, CancellationToken cancellationToken)

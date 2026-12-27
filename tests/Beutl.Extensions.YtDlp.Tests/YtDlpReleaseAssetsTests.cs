@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Beutl.Extensions.YtDlp.Services;
+using Beutl.RuntimeComponents;
 
 namespace Beutl.Extensions.YtDlp.Tests;
 
@@ -25,12 +27,18 @@ public class YtDlpReleaseAssetsTests
         Assert.That(YtDlpReleaseAssets.GetAssetName(platform, architecture), Is.Null);
     }
 
-    [Test]
-    public void GetDownloadUri_PointsAtLatestRelease()
+    [TestCase(null, false)]
+    [TestCase("2026.12.05", true)]
+    [TestCase("2026.12.12", false)]
+    [TestCase("2026.12.12.232850", false)]
+    public void DescribeRelease_OffersAnUpdateToAnOlderVersionOnly(string? installed, bool isUpdate)
     {
-        Assert.That(
-            YtDlpReleaseAssets.GetDownloadUri("yt-dlp_macos.zip").ToString(),
-            Is.EqualTo("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos.zip"));
+        using JsonDocument release = JsonDocument.Parse("""
+            {"tag_name":"2026.12.12","assets":[{"name":"yt-dlp","size":1},{"name":"yt-dlp_macos.zip","size":55660414}]}
+            """);
+
+        Assert.That(YtDlpReleaseAssets.DescribeRelease(release.RootElement, "yt-dlp_macos.zip", installed),
+            Is.EqualTo(new RuntimeComponentRelease("2026.12.12", 55660414, isUpdate)));
     }
 
     [Test]

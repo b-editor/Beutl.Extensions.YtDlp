@@ -19,15 +19,15 @@ UI は Beutl の表示言語に合わせて、日本語、英語、簡体字中�
   - ダウンロード完了後、再生ヘッドの位置に要素を追加します（映像 + 音声はグループ化され、空いているレイヤーに配置されます）。
   - 「履歴」画面では、ダウンロードしたファイルを再度タイムラインに追加したり、保存先フォルダーを開けます。履歴はファイルに直接保存されるのでタブを閉じても残ります。素材フォルダーへの履歴は `~/.beutl/yt-dlp-history.json`（すべてのプロジェクトで共有）、保存先への履歴はシーンと同じ場所の `.beutl/yt-dlp-history.json` です。「履歴から削除」はファイルを残したまま履歴だけを消します。
   - ツールバー右端の **⋮** から yt-dlp の更新とログの表示。
-- **yt-dlp の自動インストール / 更新**: GitHub Releases から最新の展開済み（unpackaged）ビルドの zip を `~/.beutl/yt-dlp/` にダウンロード・展開し、SHA-256 で検証します。単一ファイル版は起動のたびに自己展開して数秒かかるため使いません。
+- **yt-dlp の自動インストール / 更新**: GitHub Releases から最新の展開済み（unpackaged）ビルドの zip を `~/.beutl/yt-dlp/` にダウンロード・展開し、SHA-256 で検証します。単一ファイル版は起動のたびに自己展開して数秒かかるため使いません。Beutl の「設定」→「追加コンポーネント」からも、インストール、更新、アンインストールができます。
 - **AI エージェント向けの MCP ツール**: Beutl の「AI エージェント」設定からインストールした `beutl-agent` MCP サーバー経由で、エージェントが動画の検索からタイムラインへの追加までを行えます。詳しくは「[AI エージェントから使う](#ai-エージェントから使う)」を参照してください。
 - **設定**（Beutl の設定 → 拡張機能）: yt-dlp の実行ファイル、FFmpeg の場所、既定の保存先、既定の形式、すべての呼び出しに付加する追加引数、検索結果の件数
 
 ## 動作要件
 
-- Beutl 2.0.0-preview.23 以降
+- Beutl 2.0.0-preview.24 以降
 - FFmpeg（映像と音声の結合と、音声の m4a への変換に使います。YouTube の動画は多くが映像と音声に分かれて提供されるため、実質的に必須です。Beutl がインストールしたもの（Windows・Linux は `~/.beutl/ffmpeg`、macOS は Homebrew の `ffmpeg@8`）と PATH 上のものから、実際に起動できるものを自動検出します）
-- yt-dlp は拡張機能からインストールできます。既に PATH 上にある場合はそれを使います。
+- yt-dlp は、拡張機能か、Beutl の「設定」→「追加コンポーネント」からインストールできます。既に PATH 上にある場合はそれを使います。
 
 ## 利用上の注意
 
@@ -81,10 +81,10 @@ Beutl が起動中のときは `beutl-agent` MCP サーバーに、起動して�
 
 ### Beutl パッケージについて
 
-`Beutl.Extensibility.Sdk` の `2.0.0-preview.23` を使用します。
+`Beutl.Extensibility.Sdk` の `2.0.0-preview.24` を使用します。
 SDK のバージョンは `.csproj` の `Project` 要素に直接指定しており、必要なパッケージは
 `nuget.config` に登録された NuGet フィードから復元されます。
-ブラウザーメニューの API（`BrowserDownloadExtension.TryDownloadPageAsync`）は 2.0.0-preview.14 で、MCP ツールの API（`McpToolExtension`）は 2.0.0-preview.16 で追加されたため、これより前の SDK ではビルドできません。MCP ツールの一覧上の名前にパッケージ ID が付き、インストールした MCP サーバーも拡張機能のツールを読み込むのは 2.0.0-preview.22 からです。
+ブラウザーメニューの API（`BrowserDownloadExtension.TryDownloadPageAsync`）は 2.0.0-preview.14 で、MCP ツールの API（`McpToolExtension`）は 2.0.0-preview.16 で追加されたため、これより前の SDK ではビルドできません。MCP ツールの一覧上の名前にパッケージ ID が付き、インストールした MCP サーバーも拡張機能のツールを読み込むのは 2.0.0-preview.22 からです。yt-dlp のインストールに使う API（`RuntimeComponentExtension`）は 2.0.0-preview.24 で追加されました。
 
 ### ビルド・テスト
 
@@ -102,7 +102,7 @@ dotnet test Beutl.Extensions.YtDlp.slnx
 dotnet build src/Beutl.Extensions.YtDlp -c Debug -p:DebugApplication=true
 ```
 
-ブラウザーメニューからのダウンロードも、公開版の Beutl 2.0.0-preview.23 以降でそのまま試せます。
+ブラウザーメニューからのダウンロードも、公開版の Beutl 2.0.0-preview.24 以降でそのまま試せます。
 
 ### 公開手順
 
@@ -114,7 +114,7 @@ dotnet build src/Beutl.Extensions.YtDlp -c Debug -p:DebugApplication=true
    dotnet pack src/Beutl.Extensions.YtDlp -c Release
    ```
 
-3. [Beutl のデベロッパーページ](https://beutl.beditor.net/ja/developer)でリリースを作成し、`.nupkg` をアップロードします。対応バージョン（targetVersion）には SDK と同じ `2.0.0-preview.23` を入れます（NuGet のバージョン範囲として「これ以上」の意味になります）。
+3. [Beutl のデベロッパーページ](https://beutl.beditor.net/ja/developer)でリリースを作成し、`.nupkg` をアップロードします。対応バージョン（targetVersion）には SDK と同じ `2.0.0-preview.24` を入れます（NuGet のバージョン範囲として「これ以上」の意味になります）。
 4. ストアの掲載情報は [docs/store-listing.md](docs/store-listing.md)、アイコンは [assets/icon.png](assets/icon.png) を使います。
 
 ## License

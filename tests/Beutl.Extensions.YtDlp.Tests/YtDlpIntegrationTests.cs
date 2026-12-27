@@ -1,5 +1,7 @@
 using Beutl.Extensions.YtDlp.Models;
 using Beutl.Extensions.YtDlp.Services;
+using Beutl.Extensions.YtDlp.Settings;
+using Beutl.RuntimeComponents;
 
 namespace Beutl.Extensions.YtDlp.Tests;
 
@@ -16,16 +18,22 @@ public class YtDlpIntegrationTests
     [Test, Order(1)]
     public async Task Install_DownloadsAndVerifiesBinary()
     {
-        var installer = new YtDlpInstaller();
+        var component = new YtDlpComponent(new YtDlpEnvironment(new YtDlpSettings()));
+        using var manager = new RuntimeComponentManager();
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
 
-        await installer.InstallAsync(cts.Token);
+        RuntimeComponentResult result = await manager.Register(component).InstallAsync(reinstall: true, cts.Token);
 
-        Assert.That(installer.IsCompleted.Value, Is.True);
-        Assert.That(installer.Error.Value, Is.Empty, installer.Error.Value);
+        Assert.That(result.IsInstalled, Is.True, result.Failure?.Message);
         Assert.That(File.Exists(YtDlpLocator.ManagedExecutablePath), Is.True);
-        Assert.That(installer.InstalledVersion.Value, Is.Not.Null.And.Not.Empty);
-        TestContext.Out.WriteLine($"Installed yt-dlp {installer.InstalledVersion.Value} at {YtDlpLocator.ManagedExecutablePath}");
+        RuntimeComponentInfo? installed = await component.FindInstalledAsync(cts.Token);
+        Assert.That(installed?.Version, Is.Not.Null.And.Not.Empty);
+        using var client = new HttpClient();
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Beutl");
+        RuntimeComponentRelease? release = await component.FindReleaseAsync(installed, client, cts.Token);
+        Assert.That(release, Is.EqualTo(new RuntimeComponentRelease(installed!.Version, release?.DownloadSize)));
+        Assert.That(release!.DownloadSize, Is.Positive);
+        TestContext.Out.WriteLine($"Installed yt-dlp {installed.Version} at {YtDlpLocator.ManagedExecutablePath}");
     }
 
     [Test, Order(2)]

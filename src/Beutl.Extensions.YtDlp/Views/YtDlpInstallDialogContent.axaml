@@ -20,7 +20,7 @@
         <StackPanel Spacing="4">
             <TextBlock Text="{Binding Status.Value}" TextWrapping="WrapWithOverflow" />
             <ProgressBar IsIndeterminate="{Binding IsIndeterminate.Value}"
-                         Maximum="{Binding ProgressMax.Value}"
+                         Maximum="1"
                          Value="{Binding Progress.Value}" />
             <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                        Text="{Binding Error.Value}"

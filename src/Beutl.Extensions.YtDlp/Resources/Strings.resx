@@ -325,32 +325,26 @@
   <data name="UnsupportedPlatform" xml:space="preserve">
     <value>No yt-dlp build is available for this operating system and processor. Install it manually and set the executable path in settings.</value>
   </data>
-  <data name="FetchingChecksums" xml:space="preserve">
-    <value>Fetching checksums (1/5)</value>
-  </data>
   <data name="DownloadingAsset" xml:space="preserve">
-    <value>Downloading {0} (2/5)</value>
+    <value>Downloading {0}</value>
   </data>
   <data name="VerifyingDownload" xml:space="preserve">
-    <value>Verifying download (3/5)</value>
+    <value>Verifying download</value>
   </data>
   <data name="ChecksumMismatch" xml:space="preserve">
     <value>The downloaded file's checksum does not match.</value>
   </data>
   <data name="Extracting" xml:space="preserve">
-    <value>Extracting files (4/5)</value>
+    <value>Extracting files</value>
   </data>
   <data name="CheckingInstallation" xml:space="preserve">
-    <value>Checking installation (5/5)</value>
+    <value>Checking installation</value>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>Installed yt-dlp {0}</value>
   </data>
   <data name="InstallFailed" xml:space="preserve">
     <value>Installation failed</value>
-  </data>
-  <data name="RestoredInstallation" xml:space="preserve">
-    <value>{0}&#10;The previous installation has been restored.</value>
   </data>
   <data name="MissingExecutableInArchive" xml:space="preserve">
     <value>The extracted archive does not contain the yt-dlp executable.</value>

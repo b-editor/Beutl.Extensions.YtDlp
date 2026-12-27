@@ -33,7 +33,7 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 - 最高画質、1080p まで、720p まで、音声のみなどの形式を選んでダウンロードできます。動画ごとに個別の形式も選べます。
 - ダウンロードが終わると、再生ヘッドの位置にタイムラインへ追加します。
 - ダウンロード履歴から、ファイルをタイムラインへ追加し直せます。
-- yt-dlp は拡張機能の中からインストール・更新できます。
+- yt-dlp は、拡張機能の中か、Beutl の「設定」→「追加コンポーネント」からインストール・更新できます。
 - Beutl の `beutl-agent` MCP サーバーを使う AI エージェントが、検索、ダウンロード、タイムラインへの追加を行えます。
 
 ## 使い方
@@ -45,7 +45,7 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 
 ## 動作要件
 
-- Beutl 2.0.0-preview.23 以降
+- Beutl 2.0.0-preview.24 以降
 - FFmpeg（映像と音声の結合に使います。YouTube の動画をダウンロードするには必須です。Beutl がインストールしたものを自動で検出します）
 
 ## 利用上の注意
@@ -59,23 +59,23 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 Downloads videos and audio with yt-dlp and adds them to the Beutl timeline. The UI follows Beutl’s display language and supports English, Japanese, Simplified Chinese, Korean, and Spanish.
 ```
 
-## リリース 1.1.7
+## リリース 1.1.8
 
 | 項目 | 値 |
 | --- | --- |
-| バージョン | 1.1.7 |
-| 対応バージョン（targetVersion） | `2.0.0-preview.23` |
-| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.7.nupkg` |
+| バージョン | 1.1.8 |
+| 対応バージョン（targetVersion） | `2.0.0-preview.24` |
+| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.8.nupkg` |
 
-対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.23` は「2.0.0-preview.23 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
+対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.24` は「2.0.0-preview.24 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
 
 ### リリースの説明
 
 ```text
-Beutl 2.0.0-preview.23 に対応しました。機能の変更はありません。
+Beutl 2.0.0-preview.24 に対応しました。yt-dlp を、Beutl の「設定」→「追加コンポーネント」からもインストール、更新、アンインストールできるようになりました。
 ```
 
-まだ公開していない場合は、古いリリースは作らずに 1.1.7 から公開してかまいません。そのときのリリースの説明は次のとおりです。
+まだ公開していない場合は、古いリリースは作らずに 1.1.8 から公開してかまいません。そのときのリリースの説明は次のとおりです。
 
 ```text
 最初のリリースです。YouTube / SoundCloud / ニコニコ動画 / Bilibili の検索、URL や Beutl のブラウザーからの取得、形式を選んだダウンロード、タイムラインへの自動追加、ダウンロード履歴、yt-dlp の自動インストールと更新、AI エージェント向けの MCP ツールに対応しています。

@@ -325,32 +325,26 @@
   <data name="UnsupportedPlatform" xml:space="preserve">
     <value>이 운영 체제와 프로세서용 yt-dlp 빌드가 없습니다. 직접 설치한 후 설정에서 실행 파일 경로를 지정하세요.</value>
   </data>
-  <data name="FetchingChecksums" xml:space="preserve">
-    <value>체크섬 가져오는 중 (1/5)</value>
-  </data>
   <data name="DownloadingAsset" xml:space="preserve">
-    <value>{0} 다운로드 중 (2/5)</value>
+    <value>{0} 다운로드 중</value>
   </data>
   <data name="VerifyingDownload" xml:space="preserve">
-    <value>다운로드 파일 확인 중 (3/5)</value>
+    <value>다운로드 파일 확인 중</value>
   </data>
   <data name="ChecksumMismatch" xml:space="preserve">
     <value>다운로드한 파일의 체크섬이 일치하지 않습니다.</value>
   </data>
   <data name="Extracting" xml:space="preserve">
-    <value>압축 푸는 중 (4/5)</value>
+    <value>압축 푸는 중</value>
   </data>
   <data name="CheckingInstallation" xml:space="preserve">
-    <value>설치 확인 중 (5/5)</value>
+    <value>설치 확인 중</value>
   </data>
   <data name="InstalledVersion" xml:space="preserve">
     <value>yt-dlp {0} 설치 완료</value>
   </data>
   <data name="InstallFailed" xml:space="preserve">
     <value>설치 실패</value>
-  </data>
-  <data name="RestoredInstallation" xml:space="preserve">
-    <value>{0}&#10;이전에 설치한 버전으로 복원했습니다.</value>
   </data>
   <data name="MissingExecutableInArchive" xml:space="preserve">
     <value>압축을 푼 파일에서 yt-dlp 실행 파일을 찾을 수 없습니다.</value>
