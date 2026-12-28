@@ -95,10 +95,10 @@ public sealed class YtDlpTabViewModel : IToolContext
         HasLog = LogText.Select(t => !string.IsNullOrEmpty(t)).ToReadOnlyReactivePropertySlim().AddTo(_disposables);
 
         _materialsHistoryStore = DownloadHistoryStore.Materials;
-        _materialsHistoryStore.EnsureLoaded();
+        _materialsHistoryStore.Refresh();
         MaterialsHistory = _materialsHistoryStore.Items;
         _sceneHistoryStore = DownloadHistoryStore.ForPath(SceneDownloadPaths.GetHistoryPath(_scene));
-        _sceneHistoryStore.EnsureLoaded();
+        _sceneHistoryStore.Refresh();
         History = _sceneHistoryStore.Items;
         HasSessionHistory = History.CollectionChangedAsObservable()
             .Select(_ => History.Count > 0)

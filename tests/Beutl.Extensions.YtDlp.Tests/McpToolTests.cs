@@ -204,6 +204,46 @@ public class McpToolTests
         Assert.That(Text(result), Does.Contain("No Beutl editor is attached").And.Contain("addToTimeline"));
     }
 
+    // The installed MCP server creates the tools with the public constructor and loads no YtDlpExtension, so the settings
+    // come from the profile. They are read once per process: this is the only test that may use them.
+    [Test]
+    public async Task InstalledServerDownloadsWithTheSettingsOfTheProfile()
+    {
+        UseDownloadScript();
+        string executable = _environment.ExecutablePath.Value!;
+        File.WriteAllText(Path.Combine(_root, "extensionsSettings.json"), JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            [typeof(YtDlpExtension).FullName!] = new { ExecutablePath = executable },
+        }));
+        string? previousHome = Environment.GetEnvironmentVariable(BeutlEnvironment.HomeVariable);
+        Environment.SetEnvironmentVariable(BeutlEnvironment.HomeVariable, _root);
+        try
+        {
+            Assert.That(YtDlpExtension.Current, Is.Null);
+            _tools = new YtDlpMcpToolExtension();
+
+            McpToolResult result = await Task.Run(async () => await InvokeAsync(YtDlpMcpToolExtension.DownloadTool,
+                """{"url":"https://example.org/video","destination":"materials","addToTimeline":false}""", editor: null));
+
+            Assert.That(result.IsError, Is.False, Text(result));
+            string expectedFile = Path.Combine(_root, "materials", "yt-dlp", "clip.mp4");
+            JsonElement json = result.StructuredContent!.Value;
+            Assert.That(File.Exists(Path.Combine(_root, "yt-dlp.called")), Is.True, "the executable of the settings is used");
+            Assert.That(json.GetProperty("history").GetString(), Is.EqualTo("materials"));
+            Assert.That(json.GetProperty("files")[0].GetProperty("filePath").GetString(), Is.EqualTo(expectedFile));
+
+            // As the editor reads it.
+            var saved = new DownloadHistoryStore(Path.Combine(_root, DownloadHistoryStore.FileName));
+            saved.Refresh();
+            Assert.That(saved.Items.Single().FilePath, Is.EqualTo(expectedFile));
+            Assert.That(saved.Items.Single().Title, Is.EqualTo("Test video"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(BeutlEnvironment.HomeVariable, previousHome);
+        }
+    }
+
     [Test]
     public async Task StatusAnswersWithoutAnEditor()
     {

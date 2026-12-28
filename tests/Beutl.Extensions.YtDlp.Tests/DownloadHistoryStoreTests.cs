@@ -44,7 +44,7 @@ public class DownloadHistoryStoreTests
         File.WriteAllText(historyPath, saved.ToJsonString());
         var store = new DownloadHistoryStore(historyPath);
 
-        store.EnsureLoaded();
+        store.Refresh();
         Assert.That(store.Items.Single().Duration, Is.EqualTo(TimeSpan.FromTicks(123456789)));
         store.Add(new DownloadHistoryItem("New", file, null));
 
@@ -70,7 +70,7 @@ public class DownloadHistoryStoreTests
         Assert.That(File.Exists(historyPath), Is.True, "the .beutl folder is created on demand");
 
         var reloaded = new DownloadHistoryStore(historyPath);
-        reloaded.EnsureLoaded();
+        reloaded.Refresh();
 
         Assert.That(reloaded.Items.Select(i => i.Title), Is.EqualTo(new[] { "Second", "First" }));
         Assert.That(reloaded.Items[1].Duration, Is.EqualTo(TimeSpan.FromSeconds(10)));
@@ -78,7 +78,7 @@ public class DownloadHistoryStoreTests
     }
 
     [Test]
-    public void EnsureLoaded_DropsEntriesWhoseFileIsGone()
+    public void Refresh_DropsEntriesWhoseFileIsGone()
     {
         string historyPath = Path.Combine(_root, "history.json");
         string kept = CreateFile("kept.mp4");
@@ -89,7 +89,7 @@ public class DownloadHistoryStoreTests
         File.Delete(gone);
 
         var reloaded = new DownloadHistoryStore(historyPath);
-        reloaded.EnsureLoaded();
+        reloaded.Refresh();
 
         Assert.That(reloaded.Items.Select(i => i.Title), Is.EqualTo(new[] { "Kept" }));
     }
@@ -107,7 +107,7 @@ public class DownloadHistoryStoreTests
         Assert.That(store.Remove(item), Is.False);
 
         var reloaded = new DownloadHistoryStore(historyPath);
-        reloaded.EnsureLoaded();
+        reloaded.Refresh();
         Assert.That(reloaded.Items, Is.Empty);
         Assert.That(File.Exists(file), Is.True, "removing a history entry must not delete the download");
     }
@@ -129,14 +129,121 @@ public class DownloadHistoryStoreTests
     }
 
     [Test]
-    public void EnsureLoaded_ToleratesCorruptFile()
+    public void Refresh_ToleratesCorruptFile()
     {
         string historyPath = Path.Combine(_root, "history.json");
         File.WriteAllText(historyPath, "{ not json");
         var store = new DownloadHistoryStore(historyPath);
 
-        Assert.DoesNotThrow(store.EnsureLoaded);
+        Assert.DoesNotThrow(store.Refresh);
         Assert.That(store.Items, Is.Empty);
+    }
+
+    // Two stores for one file stand for the editor and the installed MCP server: they share no lock but the file's.
+    [Test]
+    public void ChangesOfAnotherProcessSurviveASave()
+    {
+        string historyPath = Path.Combine(_root, "history.json");
+        var editor = new DownloadHistoryStore(historyPath);
+        var server = new DownloadHistoryStore(historyPath);
+        var old = new DownloadHistoryItem("Old", CreateFile("old.mp4"), null);
+        editor.Add(old);
+        server.Refresh();
+
+        editor.Add(new DownloadHistoryItem("Editor", CreateFile("editor.mp4"), null));
+        server.Add(new DownloadHistoryItem("Server", CreateFile("server.mp4"), null));
+        Assert.That(server.Items.Select(i => i.Title), Is.EqualTo(new[] { "Server", "Editor", "Old" }));
+
+        Assert.That(editor.Remove(old), Is.True);
+        Assert.That(editor.Items.Select(i => i.Title), Is.EqualTo(new[] { "Server", "Editor" }));
+
+        server.Add(new DownloadHistoryItem("Last", CreateFile("last.mp4"), null));
+        editor.Refresh();
+        Assert.That(editor.Items.Select(i => i.Title), Is.EqualTo(new[] { "Last", "Server", "Editor" }), "a removed entry must not return");
+    }
+
+    [Test]
+    public async Task SavesAtTheSameTimeKeepEveryEntry()
+    {
+        string historyPath = Path.Combine(_root, "history.json");
+        string file = CreateFile("a.mp4");
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(process => Task.Run(() =>
+        {
+            var store = new DownloadHistoryStore(historyPath);
+            for (int i = 0; i < 25; i++) store.Add(new DownloadHistoryItem($"{process}-{i}", file, null));
+        })));
+
+        var reloaded = new DownloadHistoryStore(historyPath);
+        reloaded.Refresh();
+        Assert.That(reloaded.Items.Select(i => i.Title).Distinct().Count(), Is.EqualTo(100));
+    }
+
+    [Test]
+    public void Refresh_KeepsTheRowsThatDidNotChange()
+    {
+        string historyPath = Path.Combine(_root, "history.json");
+        var store = new DownloadHistoryStore(historyPath);
+        store.Add(new DownloadHistoryItem("A", CreateFile("a.mp4"), null));
+        int changes = 0;
+        store.Items.CollectionChanged += (_, _) => changes++;
+
+        store.Refresh();
+        Assert.That(changes, Is.Zero);
+
+        new DownloadHistoryStore(historyPath).Add(new DownloadHistoryItem("B", CreateFile("b.mp4"), null));
+        store.Refresh();
+        Assert.That(changes, Is.EqualTo(1));
+        Assert.That(store.Items.Select(i => i.Title), Is.EqualTo(new[] { "B", "A" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void HistorySurvivesARenameOfTheProjectFolder(bool savedBy118)
+    {
+        string project = Path.Combine(_root, "Before");
+        string renamed = Path.Combine(_root, "After");
+        string media = Path.Combine(project, "resources", "yt-dlp", "動画.mp4");
+        string outside = CreateFile("outside.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(media)!);
+        File.WriteAllText(media, "x");
+        string HistoryPath(string root) => Path.Combine(root, "Scene", ".beutl", DownloadHistoryStore.FileName);
+
+        var store = DownloadHistoryStore.ForPath(HistoryPath(project));
+        if (savedBy118)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(store.Path)!);
+            File.WriteAllText(store.Path, new JsonArray(
+                new JsonObject { ["Title"] = "Outside", ["FilePath"] = outside, ["DownloadedAt"] = "2026-12-02T00:00:00+00:00" },
+                new JsonObject { ["Title"] = "Inside", ["FilePath"] = media, ["DownloadedAt"] = "2026-12-01T00:00:00+00:00" }).ToJsonString());
+            store.Refresh();
+        }
+        else
+        {
+            store.Add(new DownloadHistoryItem("Inside", media, null));
+            store.Add(new DownloadHistoryItem("Outside", outside, null));
+        }
+
+        Directory.Move(project, renamed);
+        var moved = DownloadHistoryStore.ForPath(HistoryPath(renamed));
+        moved.Refresh();
+
+        string movedMedia = Path.Combine(renamed, "resources", "yt-dlp", "動画.mp4");
+        Assert.That(moved.Items.Select(i => i.FilePath), Is.EqualTo(new[] { outside, movedMedia }));
+
+        // Renamed back: the store of the first name still holds what it read before.
+        moved.Add(new DownloadHistoryItem("New", movedMedia, null));
+        Directory.Move(renamed, project);
+        store.Refresh();
+        Assert.That(store.Items.Select(i => i.FilePath), Is.EqualTo(new[] { media, outside, media }));
+
+        // Moved to another depth, where the relative path to the file outside no longer leads to it.
+        string deeper = Path.Combine(_root, "sub", "folder", "Project");
+        Directory.CreateDirectory(Path.GetDirectoryName(deeper)!);
+        Directory.Move(project, deeper);
+        var far = DownloadHistoryStore.ForPath(HistoryPath(deeper));
+        far.Refresh();
+        Assert.That(far.Items.Select(i => i.Title), Is.EqualTo(new[] { "New", "Outside", "Inside" }));
     }
 
     [Test]

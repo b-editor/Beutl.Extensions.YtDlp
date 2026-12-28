@@ -11,7 +11,8 @@ namespace Beutl.Extensions.YtDlp.Services;
 // A download history persisted as a JSON file. Two instances are used: the materials history in
 // the Beutl home directory, shared by every project, and one per scene inside the scene's
 // ".beutl" folder for downloads to the configured output directory. The file is written on every
-// change, so closing the tab or Beutl never loses entries.
+// change, so closing the tab or Beutl never loses entries. Other processes write it too, so every
+// change is applied to what the file holds by then, not to what this process read before.
 public sealed class DownloadHistoryStore
 {
     public const int MaxEntries = 200;
@@ -30,11 +31,12 @@ public sealed class DownloadHistoryStore
     private readonly ILogger _logger = Log.CreateLogger<DownloadHistoryStore>();
     // The installed MCP server calls from several thread pool threads; the editor calls from the UI thread.
     private readonly Lock _gate = new();
-    private bool _loaded;
+    private readonly string _directory;
 
     public DownloadHistoryStore(string path)
     {
         Path = path;
+        _directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!;
     }
 
     public string Path { get; }
@@ -53,11 +55,31 @@ public sealed class DownloadHistoryStore
     // Newest first. Bind to it from the UI thread only.
     public ObservableCollection<DownloadHistoryItem> Items { get; } = [];
 
-    public void EnsureLoaded()
+    // Reads the file again. Another process may have changed it, or a rename may have put another one in its place.
+    public void Refresh()
     {
         lock (_gate)
         {
-            LoadOnce();
+            if (!File.Exists(Path))
+            {
+                Show([]);
+                return;
+            }
+
+            using FileStream? fileLock = HistoryFileLock.TryAcquire(Path);
+            if (Read() is not { } entries) return;
+
+            Show(GetAvailableItems(entries));
+
+            // Up to 1.1.8 entries held an absolute path only, which a rename of the project folder breaks.
+            bool changed = false;
+            foreach (HistoryEntry entry in entries.Where(e => e.RelativePath == null && File.Exists(e.FilePath)))
+            {
+                entry.RelativePath = GetRelativePath(entry.FilePath);
+                changed |= entry.RelativePath != null;
+            }
+
+            if (changed) Write(entries);
         }
     }
 
@@ -66,34 +88,8 @@ public sealed class DownloadHistoryStore
     {
         lock (_gate)
         {
-            LoadOnce();
+            Refresh();
             return [.. Items.Take(count)];
-        }
-    }
-
-    private void LoadOnce()
-    {
-        if (_loaded) return;
-        _loaded = true;
-
-        try
-        {
-            if (!File.Exists(Path)) return;
-
-            HistoryEntry[]? entries = JsonSerializer.Deserialize<HistoryEntry[]>(File.ReadAllText(Path), s_jsonOptions);
-            if (entries == null) return;
-
-            foreach (HistoryEntry entry in entries.OrderByDescending(e => e.DownloadedAt).Take(MaxEntries))
-            {
-                // Entries whose file was moved or deleted are dropped rather than shown as dead rows.
-                if (string.IsNullOrEmpty(entry.FilePath) || !File.Exists(entry.FilePath)) continue;
-
-                Items.Add(entry.ToItem());
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to load the download history from {Path}", Path);
         }
     }
 
@@ -101,14 +97,8 @@ public sealed class DownloadHistoryStore
     {
         lock (_gate)
         {
-            LoadOnce();
-            Items.Insert(0, item);
-            while (Items.Count > MaxEntries)
-            {
-                Items.RemoveAt(Items.Count - 1);
-            }
-
-            Save();
+            using FileStream? fileLock = LockForChange();
+            Save([item, .. ReadItems()]);
         }
     }
 
@@ -116,23 +106,120 @@ public sealed class DownloadHistoryStore
     {
         lock (_gate)
         {
-            if (!Items.Remove(item)) return false;
+            if (!Items.Contains(item)) return false;
 
-            Save();
+            using FileStream? fileLock = LockForChange();
+            List<DownloadHistoryItem> items = ReadItems();
+            items.Remove(item);
+            Save(items);
             return true;
         }
     }
 
-    private void Save()
+    private FileStream? LockForChange()
     {
         try
         {
-            string? directory = System.IO.Path.GetDirectoryName(Path);
-            if (directory != null) Directory.CreateDirectory(directory);
+            Directory.CreateDirectory(_directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Write reports it.
+            return null;
+        }
 
-            string json = JsonSerializer.Serialize(Items.Select(HistoryEntry.FromItem).ToArray(), s_jsonOptions);
+        return HistoryFileLock.TryAcquire(Path);
+    }
+
+    // What the file holds now, or what was read from it before when it cannot be read.
+    private List<DownloadHistoryItem> ReadItems() => Read() is { } entries ? GetAvailableItems(entries) : [.. Items];
+
+    // Newest first. Null when the file cannot be read.
+    private List<HistoryEntry>? Read()
+    {
+        try
+        {
+            if (!File.Exists(Path)) return [];
+
+            HistoryEntry[]? entries = JsonSerializer.Deserialize<HistoryEntry[]>(File.ReadAllText(Path), s_jsonOptions);
+            return [.. (entries ?? []).OrderByDescending(e => e.DownloadedAt).Take(MaxEntries)];
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load the download history from {Path}", Path);
+            return null;
+        }
+    }
+
+    // Entries whose file was moved or deleted are dropped rather than shown as dead rows. An entry that is already
+    // shown keeps its item, so that the list does not rebuild its row.
+    private List<DownloadHistoryItem> GetAvailableItems(List<HistoryEntry> entries)
+    {
+        var items = new List<DownloadHistoryItem>();
+        foreach (HistoryEntry entry in entries)
+        {
+            if (FindFile(entry) is not { } file) continue;
+
+            DownloadHistoryItem item = entry.ToItem(file);
+            items.Add(Items.FirstOrDefault(shown => IsSameEntry(shown, item)) ?? item);
+        }
+
+        return items;
+    }
+
+    // The folder is left out, since one file can be named in more than one way.
+    private static bool IsSameEntry(DownloadHistoryItem a, DownloadHistoryItem b)
+        => a.DownloadedAt == b.DownloadedAt && a.Title == b.Title && a.Url == b.Url && a.FileName == b.FileName;
+
+    // The relative path comes first: after a rename or a copy of the project, the absolute one can still lead to the
+    // folder before. It alone finds a file outside of a project that was moved elsewhere.
+    private string? FindFile(HistoryEntry entry)
+    {
+        if (entry.RelativePath != null
+            && System.IO.Path.GetFullPath(entry.RelativePath, _directory) is var file
+            && File.Exists(file))
+        {
+            return file;
+        }
+
+        return File.Exists(entry.FilePath) ? entry.FilePath : null;
+    }
+
+    // Null for a file on another drive.
+    private string? GetRelativePath(string file)
+    {
+        string relative = System.IO.Path.GetRelativePath(_directory, file);
+        return System.IO.Path.IsPathRooted(relative)
+            ? null
+            : relative.Replace(System.IO.Path.DirectorySeparatorChar, '/');
+    }
+
+    private void Save(List<DownloadHistoryItem> items)
+    {
+        if (items.Count > MaxEntries) items.RemoveRange(MaxEntries, items.Count - MaxEntries);
+
+        Show(items);
+        Write(items.Select(item => HistoryEntry.FromItem(item, GetRelativePath(item.FilePath))));
+    }
+
+    // Changes only the rows that differ.
+    private void Show(List<DownloadHistoryItem> items)
+    {
+        for (int i = 0; i < items.Count; i++)
+        {
+            while (i < Items.Count && !items.Contains(Items[i])) Items.RemoveAt(i);
+            if (i == Items.Count || Items[i] != items[i]) Items.Insert(i, items[i]);
+        }
+
+        while (Items.Count > items.Count) Items.RemoveAt(Items.Count - 1);
+    }
+
+    private void Write(IEnumerable<HistoryEntry> entries)
+    {
+        try
+        {
             string temp = Path + ".tmp";
-            File.WriteAllText(temp, json);
+            File.WriteAllText(temp, JsonSerializer.Serialize(entries, s_jsonOptions));
             File.Move(temp, Path, overwrite: true);
         }
         catch (Exception ex)
@@ -147,24 +234,28 @@ public sealed class DownloadHistoryStore
 
         public string FilePath { get; set; } = "";
 
+        // From the folder of the history file, with "/" on every platform.
+        public string? RelativePath { get; set; }
+
         public long? DurationTicks { get; set; }
 
         public string? Url { get; set; }
 
         public DateTimeOffset DownloadedAt { get; set; }
 
-        public static HistoryEntry FromItem(DownloadHistoryItem item) => new()
+        public static HistoryEntry FromItem(DownloadHistoryItem item, string? relativePath) => new()
         {
             Title = item.Title,
             FilePath = item.FilePath,
+            RelativePath = relativePath,
             DurationTicks = item.Duration?.Ticks,
             Url = item.Url,
             DownloadedAt = item.DownloadedAt,
         };
 
-        public DownloadHistoryItem ToItem() => new(
+        public DownloadHistoryItem ToItem(string file) => new(
             Title,
-            FilePath,
+            file,
             DurationTicks is { } ticks ? TimeSpan.FromTicks(ticks) : null,
             Url,
             DownloadedAt);
