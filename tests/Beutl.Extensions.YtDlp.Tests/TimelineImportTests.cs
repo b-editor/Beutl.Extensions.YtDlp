@@ -189,6 +189,18 @@ public class TimelineImportTests
         });
     }
 
+    // Beutl's own download refuses to save a web page, so handing the page back would only end in another error.
+    [Test]
+    public async Task MissingYtDlpDoesNotHandThePageBackToTheBrowser()
+    {
+        _extension.Environment.HasChecked.Value = true;
+
+        bool handled = await _extension.TryDownloadPageAsync(_editor, new Uri("https://example.org/video"), null, CancellationToken.None);
+
+        Assert.That(handled, Is.True);
+        Assert.That(_viewModel.SearchResults.Value, Is.Empty);
+    }
+
     [Test]
     public async Task UnsupportedBrowserPageLetsBeutlHandleTheDownload()
     {
