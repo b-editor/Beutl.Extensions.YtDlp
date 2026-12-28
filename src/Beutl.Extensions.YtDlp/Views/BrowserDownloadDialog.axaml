@@ -15,16 +15,17 @@
     <ui:FAContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">480</x:Double>
     </ui:FAContentDialog.Resources>
-    <StackPanel Spacing="16">
+    <StackPanel Spacing="8">
         <TextBlock x:Name="VideoTitle"
+                   Margin="0,0,0,8"
                    MaxLines="2"
                    TextTrimming="CharacterEllipsis"
                    TextWrapping="Wrap" />
-        <StackPanel Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{x:Static res:Strings.VideoFormat}" />
+        <Border Theme="{DynamicResource PropertyFieldBorder}">
             <ComboBox x:Name="FormatBox"
-                      HorizontalAlignment="Stretch"
-                      AutomationProperties.Name="{x:Static res:Strings.VideoFormat}">
+                      AutomationProperties.Name="{x:Static res:Strings.VideoFormat}"
+                      Tag="{x:Static res:Strings.VideoFormat}"
+                      Theme="{DynamicResource PropertyFieldComboBox}">
                 <ComboBox.DataTemplates>
                     <DataTemplate DataType="{x:Type vm:FormatPresetItem}">
                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
@@ -38,30 +39,38 @@
                     </DataTemplate>
                 </ComboBox.DataTemplates>
             </ComboBox>
-            <TextBox x:Name="CustomArgumentsBox"
-                     AutomationProperties.Name="{x:Static res:Strings.CustomArguments}"
-                     IsVisible="False"
-                     PlaceholderText="{x:Static res:Strings.CustomArguments}" />
-        </StackPanel>
-        <StackPanel Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{x:Static lang:Strings.BrowserDownloadDestination}" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        </Border>
+        <TextBox x:Name="CustomArgumentsBox"
+                 IsVisible="False"
+                 Tag="{x:Static res:Strings.CustomArguments}"
+                 Theme="{DynamicResource PropertyFieldNamedTextBox}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Border Theme="{DynamicResource PropertyFieldBorder}">
                 <ComboBox x:Name="DestinationBox"
-                          HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="{x:Static lang:Strings.BrowserDownloadDestination}">
+                          AutomationProperties.Name="{x:Static lang:Strings.BrowserDownloadDestination}"
+                          Tag="{x:Static lang:Strings.BrowserDownloadDestination}"
+                          Theme="{DynamicResource PropertyFieldComboBox}">
                     <ComboBoxItem x:Name="OutputFolderOption" Content="{x:Static res:Strings.DefaultOutputFolder}" />
                     <ComboBoxItem Content="{x:Static res:Strings.MaterialsFolder}" />
                 </ComboBox>
-                <Button Grid.Column="1"
-                        Click="BrowseFolder"
-                        Content="{x:Static lang:Strings.Browse}" />
-            </Grid>
-            <TextBlock x:Name="FolderPath" FontSize="12"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" MaxLines="2"
-                       TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-        </StackPanel>
-        <CheckBox x:Name="AddToTimelineBox" AutomationProperties.Name="{x:Static res:Strings.AddAfterDownload}">
-            <TextBlock Text="{x:Static res:Strings.AddAfterDownload}" TextWrapping="Wrap" />
-        </CheckBox>
+            </Border>
+            <!--  As high as the field, whatever the font makes of the text.  -->
+            <Button Grid.Column="1"
+                    Height="{DynamicResource PropertyFieldHeight}"
+                    Padding="11,0"
+                    VerticalContentAlignment="Center"
+                    Click="BrowseFolder"
+                    Content="{x:Static lang:Strings.Browse}" />
+        </Grid>
+        <!--  Below the field and under its name.  -->
+        <TextBlock x:Name="FolderPath" Margin="11,-4,11,0" FontSize="12"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" MaxLines="2"
+                   TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+        <Border Theme="{DynamicResource PropertyFieldBorder}">
+            <ToggleButton x:Name="AddToTimelineBox"
+                          AutomationProperties.Name="{x:Static res:Strings.AddAfterDownload}"
+                          Content="{x:Static res:Strings.AddAfterDownload}"
+                          Theme="{DynamicResource PropertyFieldToggleButton}" />
+        </Border>
     </StackPanel>
 </ui:FAContentDialog>

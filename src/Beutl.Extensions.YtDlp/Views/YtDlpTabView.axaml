@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="Beutl.Extensions.YtDlp.Views.YtDlpTabView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Beutl.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:lang="using:Beutl.Language"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,7 +9,6 @@
              xmlns:res="using:Beutl.Extensions.YtDlp.Resources"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:viewModels="using:Beutl.Extensions.YtDlp.ViewModels"
-             xmlns:views="using:Beutl.Extensions.YtDlp.Views"
              d:DesignHeight="600"
              d:DesignWidth="320"
              x:CompileBindings="True"
@@ -16,12 +16,10 @@
              mc:Ignorable="d">
     <UserControl.Resources>
         <DataTemplate x:Key="HistoryItemTemplate" x:DataType="viewModels:DownloadHistoryItem">
-            <Border Classes="groupRow">
+            <Border Classes="row">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="{Binding Title}"
-                                   TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding Title}" />
+                        <controls:TrimmedTextBlock Text="{Binding Title}" />
                         <TextBlock Classes="secondary"
                                    Text="{Binding Subtitle}"
                                    TextTrimming="CharacterEllipsis"
@@ -53,22 +51,8 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!--
-        Mirrors Beutl's tool tab conventions (ToolTabBar, toolTabNavigation, options-group).
-        Beutl.Controls is not referenceable from extensions, so the bar and the grouped list are
-        rebuilt from the same app-level resources and styles.
-    -->
+    <!--  Laid out by Beutl's docs/development/ui-design.md, from the controls and themes of Beutl.Controls.  -->
     <UserControl.Styles>
-        <Style Selector="Border.toolTabBar">
-            <Setter Property="MinHeight" Value="{DynamicResource ToolTabBarMinHeight}" />
-            <Setter Property="Padding" Value="{DynamicResource ToolTabBarPadding}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="{DynamicResource ToolTabBarBorderThickness}" />
-        </Style>
-        <Style Selector="TabStrip.toolTabNavigation TabStripItem &gt; Grid &gt; ui|FASymbolIcon">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style Selector="ui|FASymbolIcon.searchBoxIcon">
             <Setter Property="FontSize" Value="16" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -76,10 +60,25 @@
         <Style Selector="Button.iconButton">
             <Setter Property="Theme" Value="{DynamicResource ToolTabBarIconButtonTheme}" />
         </Style>
-        <Style Selector="TextBlock.sectionHeader">
+        <!--  Boxes that share a row. Japanese text has high lines, which a box would grow with, so both keep the height
+              of a field.  -->
+        <Style Selector="ComboBox.inRow, TextBox.inRow">
+            <Setter Property="Height" Value="{DynamicResource PropertyFieldHeight}" />
+        </Style>
+        <Style Selector="TextBox.inRow">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!--  What belongs together, below a line that divides it from what is above.  -->
+        <Style Selector="StackPanel.section">
+            <Setter Property="Margin" Value="0,6,0,8" />
+        </Style>
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="Padding" Value="0,6,0,0" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style Selector="TextBlock.secondary">
             <Setter Property="FontSize" Value="12" />
@@ -88,17 +87,17 @@
         <Style Selector="TextBlock.secondary.failed">
             <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
         </Style>
-        <Style Selector="views|DividedStackPanel">
-            <Setter Property="DividerBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <Style Selector="Border.groupRow">
-            <Setter Property="Padding" Value="12,10" />
+        <!--  Plain on the panel, with a fill under the pointer. Its content starts where the boxes of the tab do.  -->
+        <Style Selector="Border.row">
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Padding" Value="6,8" />
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         </Style>
-        <Style Selector="Border.groupRow:pointerover">
-            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        <Style Selector="Border.row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
         </Style>
-        <Style Selector="DropDownButton.formatPicker.override TextBlock">
+        <Style Selector="DropDownButton.formatPicker.override &gt; TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
         </Style>
         <!--  LiteDropDownButtonStyle only clears the chrome for pointerover/pressed; rows disable it while busy.  -->
@@ -106,44 +105,17 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
-        <Style Selector="Border.emptyState">
-            <Setter Property="Margin" Value="24" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.emptyStateIcon">
-            <Setter Property="Width" Value="56" />
-            <Setter Property="Height" Value="56" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-            <Setter Property="CornerRadius" Value="16" />
-        </Style>
-        <Style Selector="Border.emptyStateIcon &gt; ui|FASymbolIcon">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-        </Style>
     </UserControl.Styles>
 
     <!--  The dock host draws the tab title, so the view starts with the tool bar.  -->
     <Grid RowDefinitions="Auto,Auto,Auto,*">
-        <Border Classes="toolTabBar">
-            <Grid VerticalAlignment="Center"
-                  ColumnDefinitions="Auto,*,Auto,Auto"
-                  ColumnSpacing="2">
+        <controls:ToolTabBar>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                 <TabStrip x:Name="tabStrip"
                           Classes="toolTabNavigation"
                           SelectedIndex="{Binding SelectedTabIndex.Value, Mode=TwoWay}">
-                    <TabStripItem AutomationProperties.Name="{x:Static lang:Strings.Search}" ToolTip.Tip="{x:Static lang:Strings.Search}">
-                        <Grid ColumnDefinitions="Auto,*">
-                            <ui:FASymbolIcon Symbol="Find" />
-                            <TextBlock Grid.Column="1" Text="{x:Static lang:Strings.Search}" />
-                        </Grid>
-                    </TabStripItem>
-                    <TabStripItem AutomationProperties.Name="{x:Static lang:Strings.History}" ToolTip.Tip="{x:Static lang:Strings.History}">
-                        <Grid ColumnDefinitions="Auto,*">
-                            <ui:FASymbolIcon Symbol="Clock" />
-                            <TextBlock Grid.Column="1" Text="{x:Static lang:Strings.History}" />
-                        </Grid>
-                    </TabStripItem>
+                    <TabStripItem Content="{x:Static lang:Strings.Search}" />
+                    <TabStripItem Content="{x:Static lang:Strings.History}" />
                 </TabStrip>
 
                 <!--  Star column: the version text is what gets trimmed at narrow widths.  -->
@@ -151,8 +123,7 @@
                            Margin="{DynamicResource ToolTabBarTitleMargin}"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Center"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Classes="secondary"
                            IsVisible="{Binding IsYtDlpAvailable.Value}"
                            Text="{Binding YtDlpVersion.Value, StringFormat='yt-dlp {0}'}"
                            TextTrimming="CharacterEllipsis" />
@@ -160,8 +131,7 @@
                            Margin="{DynamicResource ToolTabBarTitleMargin}"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Center"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Classes="secondary"
                            IsVisible="{Binding IsCheckingYtDlp.Value}"
                            Text="{x:Static res:Strings.CheckingYtDlp}"
                            TextTrimming="CharacterEllipsis" />
@@ -171,39 +141,52 @@
                         ToolTip.Tip="{x:Static res:Strings.DownloadSettingsHint}">
                     <ui:FASymbolIcon FontSize="16" Symbol="Settings" />
                     <Button.Flyout>
-                        <Flyout Placement="BottomEdgeAlignedRight">
-                            <StackPanel Width="280" Spacing="8">
-                                <TextBlock Classes="sectionHeader" Text="{x:Static res:Strings.SharedFormat}" />
-                                <ComboBox HorizontalAlignment="Stretch"
-                                          ItemsSource="{Binding Presets}"
-                                          SelectedItem="{Binding SelectedPreset.Value, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="viewModels:FormatPresetItem">
-                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Classes="secondary"
-                                           Text="{x:Static res:Strings.SharedFormatHint}"
-                                           TextWrapping="Wrap" />
-                                <StackPanel IsVisible="{Binding IsCustomPreset.Value}" Spacing="4">
-                                    <TextBlock Classes="sectionHeader" Text="{x:Static res:Strings.CustomArguments}" />
-                                    <TextBox PlaceholderText="-f &quot;bv*[height&lt;=1080]+ba/b&quot; --merge-output-format mp4" Text="{Binding CustomFormatArguments.Value, Mode=TwoWay}" />
-                                </StackPanel>
-                                <TextBlock Classes="sectionHeader" Text="{x:Static res:Strings.OutputFolder}" />
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                    <TextBox PlaceholderText="{Binding DefaultOutputDirectory}" Text="{Binding OutputDirectory.Value, Mode=TwoWay}" />
-                                    <Button Grid.Column="1"
-                                            AutomationProperties.Name="{x:Static res:Strings.ChooseFolder}"
-                                            Classes="iconButton"
-                                            Click="BrowseOutputDirectory"
-                                            ToolTip.Tip="{x:Static res:Strings.ChooseFolder}">
-                                        <ui:FASymbolIcon FontSize="16" Symbol="Folder" />
-                                    </Button>
-                                </Grid>
-                                <CheckBox AutomationProperties.Name="{x:Static res:Strings.AddAfterDownload}" IsChecked="{Binding AddToTimelineAfterDownload.Value, Mode=TwoWay}">
-                                    <TextBlock Text="{x:Static res:Strings.AddAfterDownload}" TextWrapping="Wrap" />
-                                </CheckBox>
+                        <Flyout FlyoutPresenterTheme="{DynamicResource PropertyFieldFlyoutPresenter}" Placement="BottomEdgeAlignedRight">
+                            <StackPanel Width="304" Spacing="8">
+                                <Border Theme="{DynamicResource PropertyFieldBorder}" ToolTip.Tip="{x:Static res:Strings.SharedFormatHint}">
+                                    <ComboBox AutomationProperties.Name="{x:Static res:Strings.SharedFormat}"
+                                              ItemsSource="{Binding Presets}"
+                                              SelectedItem="{Binding SelectedPreset.Value, Mode=TwoWay}"
+                                              Tag="{x:Static res:Strings.DefaultFormat}"
+                                              Theme="{DynamicResource PropertyFieldComboBox}">
+                                        <ComboBox.SelectionBoxItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:FormatPresetItem">
+                                                <TextBlock Text="{Binding ShortName}" />
+                                            </DataTemplate>
+                                        </ComboBox.SelectionBoxItemTemplate>
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:FormatPresetItem">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Border>
+                                <TextBox IsVisible="{Binding IsCustomPreset.Value}"
+                                         Tag="{x:Static res:Strings.CustomArguments}"
+                                         Text="{Binding CustomFormatArguments.Value, Mode=TwoWay}"
+                                         Theme="{DynamicResource PropertyFieldNamedTextBox}"
+                                         ToolTip.Tip="-f &quot;bv*[height&lt;=1080]+ba/b&quot; --merge-output-format mp4" />
+                                <TextBox PlaceholderText="{Binding DefaultOutputDirectory}"
+                                         Tag="{x:Static res:Strings.OutputFolder}"
+                                         Text="{Binding OutputDirectory.Value, Mode=TwoWay}"
+                                         Theme="{DynamicResource PropertyFieldNamedTextBox}">
+                                    <TextBox.InnerRightContent>
+                                        <!--  The middle of an icon at the end of a field is 18 px from its edge.  -->
+                                        <Button Margin="2,0,-7,0"
+                                                AutomationProperties.Name="{x:Static res:Strings.ChooseFolder}"
+                                                Classes="iconButton"
+                                                Click="BrowseOutputDirectory"
+                                                ToolTip.Tip="{x:Static res:Strings.ChooseFolder}">
+                                            <ui:FASymbolIcon FontSize="16" Symbol="Folder" />
+                                        </Button>
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
+                                <Border Theme="{DynamicResource PropertyFieldBorder}">
+                                    <ToggleButton AutomationProperties.Name="{x:Static res:Strings.AddAfterDownload}"
+                                                  Content="{x:Static res:Strings.AddAfterDownload}"
+                                                  IsChecked="{Binding AddToTimelineAfterDownload.Value, Mode=TwoWay}"
+                                                  Theme="{DynamicResource PropertyFieldToggleButton}" />
+                                </Border>
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -232,7 +215,7 @@
                                      MaxHeight="240"
                                      AcceptsReturn="True"
                                      FontFamily="Cascadia Code,Consolas,Menlo,monospace"
-                                     FontSize="11"
+                                     FontSize="12"
                                      IsReadOnly="True"
                                      Text="{Binding LogText.Value}"
                                      TextWrapping="Wrap" />
@@ -240,7 +223,7 @@
                     </FlyoutBase.AttachedFlyout>
                 </Button>
             </Grid>
-        </Border>
+        </controls:ToolTabBar>
 
         <ui:FAInfoBar Title="{x:Static res:Strings.YtDlpNotFound}"
                       Grid.Row="1"
@@ -274,9 +257,10 @@
                 <!--  Enter runs the search; the leading icon shows whether the input is a keyword or a URL.  -->
                 <Grid Margin="8,8,8,0"
                       ColumnDefinitions="Auto,*"
-                      ColumnSpacing="4"
+                      ColumnSpacing="8"
                       IsEnabled="{Binding IsYtDlpAvailable.Value}">
                     <ComboBox MinWidth="110"
+                              Classes="inRow"
                               IsEnabled="{Binding !IsUrlInput.Value}"
                               ItemsSource="{Binding SearchProviders}"
                               SelectedItem="{Binding SelectedSearchProvider.Value, Mode=TwoWay}"
@@ -287,9 +271,11 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <!--  Enter runs the search. Beutl's app style would move the focus on instead.  -->
                     <TextBox x:Name="searchBox"
                              Grid.Column="1"
-                             Classes="clearButton"
+                             controls:TextBoxAttachment.EnterDownBehavior="None"
+                             Classes="clearButton inRow"
                              PlaceholderText="{x:Static res:Strings.SearchPlaceholder}"
                              Text="{Binding SearchQuery.Value, Mode=TwoWay}">
                         <TextBox.InnerLeftContent>
@@ -307,18 +293,12 @@
 
                 <Panel Grid.Row="1" IsEnabled="{Binding IsYtDlpAvailable.Value}">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsSearchListVisible.Value}">
-                        <Border Margin="8"
-                                VerticalAlignment="Top"
-                                Classes="options-group">
-                            <ItemsControl ItemsSource="{Binding SearchResults.Value}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <views:DividedStackPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+                            <ItemsControl Margin="0,4,0,8"
+                                          VerticalAlignment="Top"
+                                          ItemsSource="{Binding SearchResults.Value}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="viewModels:VideoItem">
-                                        <Border Classes="groupRow" DoubleTapped="OnVideoItemDoubleTapped">
+                                        <Border Classes="row" DoubleTapped="OnVideoItemDoubleTapped">
                                             <StackPanel Spacing="8">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                                     <Border Width="96"
@@ -326,7 +306,7 @@
                                                             VerticalAlignment="Top"
                                                             Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                                             ClipToBounds="True"
-                                                            CornerRadius="4">
+                                                            CornerRadius="{DynamicResource ControlCornerRadius}">
                                                         <Image Source="{Binding Thumbnail.Value}" Stretch="UniformToFill" />
                                                     </Border>
                                                     <StackPanel Grid.Column="1" Spacing="2">
@@ -355,8 +335,10 @@
                                                                     ToolTip.Tip="{Binding FormatChipToolTip.Value}">
                                                         <TextBlock Text="{Binding FormatChipText.Value}" TextTrimming="CharacterEllipsis" />
                                                         <DropDownButton.Flyout>
-                                                            <Flyout Opening="OnFormatFlyoutOpening" Placement="BottomEdgeAlignedLeft">
-                                                                <StackPanel Width="300" Spacing="8">
+                                                            <Flyout FlyoutPresenterTheme="{DynamicResource PropertyFieldFlyoutPresenter}"
+                                                                    Opening="OnFormatFlyoutOpening"
+                                                                    Placement="BottomEdgeAlignedLeft">
+                                                                <StackPanel Width="304" Spacing="8">
                                                                     <StackPanel IsVisible="{Binding IsLoadingFormats.Value}"
                                                                                 Orientation="Horizontal"
                                                                                 Spacing="8">
@@ -371,11 +353,18 @@
                                                                                IsVisible="{Binding HasFormatsMessage.Value}"
                                                                                Text="{Binding FormatsMessage.Value}"
                                                                                TextWrapping="Wrap" />
-                                                                    <ComboBox HorizontalAlignment="Stretch"
-                                                                              IsVisible="{Binding HasFormats.Value}"
-                                                                              ItemsSource="{Binding Formats.Value}"
-                                                                              PlaceholderText="{x:Static res:Strings.UsePreset}"
-                                                                              SelectedItem="{Binding SelectedFormat.Value, Mode=TwoWay}">
+                                                                    <Border IsVisible="{Binding HasFormats.Value}" Theme="{DynamicResource PropertyFieldBorder}">
+                                                                        <ComboBox AutomationProperties.Name="{x:Static res:Strings.VideoFormat}"
+                                                                                  ItemsSource="{Binding Formats.Value}"
+                                                                                  PlaceholderText="{x:Static res:Strings.UsePreset}"
+                                                                                  SelectedItem="{Binding SelectedFormat.Value, Mode=TwoWay}"
+                                                                                  Tag="{x:Static res:Strings.VideoFormat}"
+                                                                                  Theme="{DynamicResource PropertyFieldComboBox}">
+                                                                            <ComboBox.SelectionBoxItemTemplate>
+                                                                                <DataTemplate x:DataType="models:YtDlpFormat">
+                                                                                    <TextBlock Text="{Binding ShortName}" />
+                                                                                </DataTemplate>
+                                                                            </ComboBox.SelectionBoxItemTemplate>
                                                                         <ComboBox.ItemTemplate>
                                                                             <DataTemplate x:DataType="models:YtDlpFormat">
                                                                                 <StackPanel>
@@ -386,7 +375,8 @@
                                                                                 </StackPanel>
                                                                             </DataTemplate>
                                                                         </ComboBox.ItemTemplate>
-                                                                    </ComboBox>
+                                                                        </ComboBox>
+                                                                    </Border>
                                                                     <Button Command="{Binding ClearFormat}"
                                                                             Content="{x:Static res:Strings.ResetToPreset}"
                                                                             IsEnabled="{Binding HasSelectedFormat.Value}" />
@@ -430,8 +420,8 @@
                                                 </Grid>
 
                                                 <StackPanel IsVisible="{Binding HasStatus.Value}" Spacing="4">
-                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
-                                                        <ui:FASymbolIcon Margin="0,2,0,0"
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <ui:FASymbolIcon Margin="0,2,4,0"
                                                                          VerticalAlignment="Top"
                                                                          FontSize="12"
                                                                          Foreground="{DynamicResource SystemFillColorSuccessBrush}"
@@ -457,21 +447,14 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </Border>
                     </ScrollViewer>
 
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsSearchEmptyStateVisible.Value}">
-                        <Border Classes="emptyState">
-                            <StackPanel MaxWidth="320" Spacing="12">
-                                <Border Classes="emptyStateIcon">
-                                    <ui:FASymbolIcon Symbol="Find" />
-                                </Border>
-                                <TextBlock FontSize="16"
-                                           Text="{Binding SearchMessage.Value}"
-                                           TextAlignment="Center"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
+                        <controls:EmptyState Title="{Binding SearchMessage.Value}">
+                            <controls:EmptyState.Icon>
+                                <ui:FASymbolIcon Symbol="Find" />
+                            </controls:EmptyState.Icon>
+                        </controls:EmptyState>
                     </ScrollViewer>
 
                     <StackPanel Margin="16,24"
@@ -484,7 +467,7 @@
                                            Height="20"
                                            IsIndeterminate="True" />
                         <TextBlock VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Classes="secondary"
                                    Text="{Binding BusyMessage.Value}" />
                         <Button Command="{Binding Cancel}" Content="{x:Static lang:Strings.Cancel}" />
                     </StackPanel>
@@ -494,50 +477,32 @@
             <!--  履歴 (not IsEnabled-bound: timeline/folder actions do not need yt-dlp)  -->
             <Panel>
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !HasHistory.Value}">
-                    <Border Classes="emptyState">
-                        <StackPanel MaxWidth="320" Spacing="12">
-                            <Border Classes="emptyStateIcon">
-                                <ui:FASymbolIcon Symbol="Clock" />
-                            </Border>
-                            <TextBlock FontSize="16"
-                                       Text="{x:Static res:Strings.NoDownloads}"
-                                       TextAlignment="Center"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Classes="secondary"
-                                       Text="{x:Static res:Strings.NoDownloadsHint}"
-                                       TextAlignment="Center"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                    <controls:EmptyState Title="{x:Static res:Strings.NoDownloads}" Description="{x:Static res:Strings.NoDownloadsHint}">
+                        <controls:EmptyState.Icon>
+                            <ui:FASymbolIcon Symbol="Clock" />
+                        </controls:EmptyState.Icon>
+                    </controls:EmptyState>
                 </ScrollViewer>
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasHistory.Value}">
-                    <StackPanel Margin="8" Spacing="12">
-                        <StackPanel IsVisible="{Binding HasMaterialsHistory.Value}" Spacing="6">
-                            <TextBlock Classes="sectionHeader" Text="{x:Static res:Strings.MaterialsFolder}" />
-                            <Border Classes="options-group">
-                                <ItemsControl ItemTemplate="{StaticResource HistoryItemTemplate}" ItemsSource="{Binding MaterialsHistory}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <views:DividedStackPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </Border>
+                    <StackPanel>
+                        <StackPanel Classes="section" IsVisible="{Binding HasMaterialsHistory.Value}">
+                            <TextBlock Classes="sectionTitle" Text="{x:Static res:Strings.MaterialsFolder}" />
+                            <ItemsControl ItemTemplate="{StaticResource HistoryItemTemplate}" ItemsSource="{Binding MaterialsHistory}" />
                         </StackPanel>
-                        <StackPanel IsVisible="{Binding HasSessionHistory.Value}" Spacing="6">
-                            <TextBlock Classes="sectionHeader"
+                        <Border Height="1"
+                                Background="{DynamicResource DividerStrokeColorDefaultBrush}">
+                            <Border.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="HasMaterialsHistory.Value" />
+                                    <Binding Path="HasSessionHistory.Value" />
+                                </MultiBinding>
+                            </Border.IsVisible>
+                        </Border>
+                        <StackPanel Classes="section" IsVisible="{Binding HasSessionHistory.Value}">
+                            <TextBlock Classes="sectionTitle"
                                        Text="{Binding SessionHistoryHeader.Value}"
-                                       TextTrimming="CharacterEllipsis"
                                        ToolTip.Tip="{Binding SessionHistoryHeader.Value}" />
-                            <Border Classes="options-group">
-                                <ItemsControl ItemTemplate="{StaticResource HistoryItemTemplate}" ItemsSource="{Binding History}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <views:DividedStackPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </Border>
+                            <ItemsControl ItemTemplate="{StaticResource HistoryItemTemplate}" ItemsSource="{Binding History}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
