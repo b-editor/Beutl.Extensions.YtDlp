@@ -71,7 +71,9 @@ public sealed class DownloadHistoryStore
 
             Show(GetAvailableItems(entries));
 
-            // Up to 1.1.8 entries held an absolute path only, which a rename of the project folder breaks.
+            // Up to 1.1.8 entries held an absolute path only, which a rename of the project folder breaks. Converting
+            // them can wait for the next time, so it does not risk another process's change by going on without the lock.
+            if (fileLock == null) return;
             bool changed = false;
             foreach (HistoryEntry entry in entries.Where(e => e.RelativePath == null && File.Exists(e.FilePath)))
             {
@@ -98,7 +100,7 @@ public sealed class DownloadHistoryStore
         lock (_gate)
         {
             using FileStream? fileLock = LockForChange();
-            Save([item, .. ReadItems()]);
+            Save([ToEntry(item), .. ReadForChange()]);
         }
     }
 
@@ -106,12 +108,12 @@ public sealed class DownloadHistoryStore
     {
         lock (_gate)
         {
-            if (!Items.Contains(item)) return false;
+            if (!Items.Any(shown => IsSameEntry(shown, item))) return false;
 
             using FileStream? fileLock = LockForChange();
-            List<DownloadHistoryItem> items = ReadItems();
-            items.RemoveAll(read => IsSameEntry(read, item));
-            Save(items);
+            List<HistoryEntry> entries = ReadForChange();
+            entries.RemoveAll(entry => IsSameEntry(entry.ToItem(entry.FilePath), item));
+            Save(entries);
             return true;
         }
     }
@@ -132,7 +134,7 @@ public sealed class DownloadHistoryStore
     }
 
     // What the file holds now, or what was read from it before when it cannot be read.
-    private List<DownloadHistoryItem> ReadItems() => Read() is { } entries ? GetAvailableItems(entries) : [.. Items];
+    private List<HistoryEntry> ReadForChange() => Read() ?? [.. Items.Select(ToEntry)];
 
     // Newest first. Null when the file cannot be read.
     private List<HistoryEntry>? Read()
@@ -151,8 +153,9 @@ public sealed class DownloadHistoryStore
         }
     }
 
-    // Entries whose file was moved or deleted are dropped rather than shown as dead rows. An entry that is already
-    // shown keeps its item, so that the list does not rebuild its row, unless its file is found elsewhere now.
+    // Entries whose file is not there are left out rather than shown as dead rows. They stay in the file, as the drive may
+    // only be disconnected. An entry that is already shown keeps its item, so that the list does not rebuild its row,
+    // unless its file is found elsewhere now.
     private List<DownloadHistoryItem> GetAvailableItems(List<HistoryEntry> entries)
     {
         var items = new List<DownloadHistoryItem>();
@@ -194,12 +197,14 @@ public sealed class DownloadHistoryStore
             : relative.Replace(System.IO.Path.DirectorySeparatorChar, '/');
     }
 
-    private void Save(List<DownloadHistoryItem> items)
-    {
-        if (items.Count > MaxEntries) items.RemoveRange(MaxEntries, items.Count - MaxEntries);
+    private HistoryEntry ToEntry(DownloadHistoryItem item) => HistoryEntry.FromItem(item, GetRelativePath(item.FilePath));
 
-        Show(items);
-        Write(items.Select(item => HistoryEntry.FromItem(item, GetRelativePath(item.FilePath))));
+    private void Save(List<HistoryEntry> entries)
+    {
+        if (entries.Count > MaxEntries) entries.RemoveRange(MaxEntries, entries.Count - MaxEntries);
+
+        Show(GetAvailableItems(entries));
+        Write(entries);
     }
 
     // Changes only the rows that differ.
@@ -214,7 +219,7 @@ public sealed class DownloadHistoryStore
         while (Items.Count > items.Count) Items.RemoveAt(Items.Count - 1);
     }
 
-    private void Write(IEnumerable<HistoryEntry> entries)
+    private void Write(List<HistoryEntry> entries)
     {
         try
         {

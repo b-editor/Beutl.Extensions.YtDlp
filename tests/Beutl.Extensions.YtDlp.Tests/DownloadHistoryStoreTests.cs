@@ -264,6 +264,10 @@ public class DownloadHistoryStoreTests
         DownloadHistoryItem shown = store.Items.Single();
         Assert.That(Path.GetFullPath(shown.FilePath), Is.EqualTo(media));
 
+        // A save in the meantime must not make the original the file of the copied project.
+        var other = new DownloadHistoryItem("Other", CreateFile("other.mp4"), null);
+        store.Add(other);
+        Assert.That(store.Remove(other), Is.True);
         string copiedMedia = Path.Combine(copy, "a.mp4");
         File.Copy(media, copiedMedia);
 
@@ -285,6 +289,49 @@ public class DownloadHistoryStoreTests
         store.Refresh();
         Assert.That(store.Items, Is.Empty);
         Assert.That(File.Exists(file), Is.True);
+    }
+
+    [Test]
+    public void AFileThatIsAwayDuringASaveKeepsItsEntry()
+    {
+        string media = CreateFile("a.mp4");
+        string away = Path.Combine(_root, "away.mp4");
+        var store = new DownloadHistoryStore(Path.Combine(_root, "history.json"));
+        store.Add(new DownloadHistoryItem("A", media, null));
+
+        // As when the drive that holds the file is disconnected.
+        File.Move(media, away);
+        store.Add(new DownloadHistoryItem("B", CreateFile("b.mp4"), null));
+        Assert.That(store.Items.Select(i => i.Title), Is.EqualTo(new[] { "B" }));
+
+        File.Move(away, media);
+        store.Refresh();
+        Assert.That(store.Items.Select(i => i.Title), Is.EqualTo(new[] { "B", "A" }));
+    }
+
+    [Test]
+    public void Refresh_ConvertsOldEntriesOnlyWithTheLock()
+    {
+        string historyPath = Path.Combine(_root, "history.json");
+        string saved = new JsonArray(new JsonObject
+        {
+            ["Title"] = "Old",
+            ["FilePath"] = CreateFile("a.mp4"),
+            ["DownloadedAt"] = "2026-12-01T00:00:00+00:00",
+        }).ToJsonString();
+        File.WriteAllText(historyPath, saved);
+        var store = new DownloadHistoryStore(historyPath);
+
+        using (new FileStream(historyPath + ".lock", FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            store.Refresh();
+        }
+
+        Assert.That(store.Items.Single().Title, Is.EqualTo("Old"));
+        Assert.That(File.ReadAllText(historyPath), Is.EqualTo(saved));
+
+        store.Refresh();
+        Assert.That((string?)JsonNode.Parse(File.ReadAllText(historyPath))![0]!["RelativePath"], Is.EqualTo("a.mp4"));
     }
 
     [Test]
