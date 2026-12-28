@@ -1,4 +1,3 @@
-using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -16,25 +15,9 @@ public partial class YtDlpTabView : UserControl
     public YtDlpTabView()
     {
         InitializeComponent();
-        DisableEnterFocusMove(searchBox);
         // Tunnel so Enter / Ctrl+Enter / Cmd+Enter run the search before the TextBox (or any
         // ancestor key binding, e.g. the Cmd+Enter "commit and unfocus" default) sees the key.
         searchBox.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
-    }
-
-    // Beutl's App.axaml sets TextBoxAttachment.EnterDownBehavior="Auto" on every TextBox, which moves
-    // focus to the next control (or the dock container) on Enter, e.g. while a search is running.
-    // Beutl.Controls is not referenceable from extensions, so set it to None by reflection; the
-    // local value outranks the app style. Does nothing if Beutl ever drops the attachment.
-    private static void DisableEnterFocusMove(TextBox textBox)
-    {
-        if (Type.GetType("Beutl.Controls.TextBoxAttachment, Beutl.Controls")
-                ?.GetField("EnterDownBehaviorProperty", BindingFlags.Public | BindingFlags.Static)
-                ?.GetValue(null) is AvaloniaProperty property
-            && Enum.TryParse(property.PropertyType, "None", out object? none))
-        {
-            textBox.SetValue(property, none);
-        }
     }
 
     private YtDlpTabViewModel? ViewModel => DataContext as YtDlpTabViewModel;

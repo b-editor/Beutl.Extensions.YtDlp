@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Beutl.Extensions.YtDlp.Models;
@@ -14,6 +15,16 @@ internal partial class BrowserDownloadDialog : FAContentDialog
     public BrowserDownloadDialog()
     {
         InitializeComponent();
+        // The field shows the choice on one line; its details are in the list.
+        FormatBox.SelectionBoxItemTemplate = new FuncDataTemplate<object>((item, _) => new TextBlock
+        {
+            Text = item switch
+            {
+                FormatPresetItem preset => preset.ShortName,
+                YtDlpFormat format => format.ShortName,
+                _ => null,
+            },
+        });
     }
 
     private BrowserDownloadDialog(VideoItem item, DownloadOptions defaults) : this()
