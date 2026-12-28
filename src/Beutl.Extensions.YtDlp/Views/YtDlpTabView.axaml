@@ -166,7 +166,10 @@
                                          Text="{Binding CustomFormatArguments.Value, Mode=TwoWay}"
                                          Theme="{DynamicResource PropertyFieldNamedTextBox}"
                                          ToolTip.Tip="-f &quot;bv*[height&lt;=1080]+ba/b&quot; --merge-output-format mp4" />
-                                <TextBox PlaceholderText="{Binding DefaultOutputDirectory}"
+                                <!--  Beutl moves the focus on when Enter is pressed anywhere in a text box, and would take
+                                      the key from the button in this one.  -->
+                                <TextBox controls:TextBoxAttachment.EnterDownBehavior="None"
+                                         PlaceholderText="{Binding DefaultOutputDirectory}"
                                          Tag="{x:Static res:Strings.OutputFolder}"
                                          Text="{Binding OutputDirectory.Value, Mode=TwoWay}"
                                          Theme="{DynamicResource PropertyFieldNamedTextBox}">
