@@ -247,6 +247,47 @@ public class DownloadHistoryStoreTests
     }
 
     [Test]
+    public void AFileThatArrivesInACopiedProjectReplacesTheOriginalOne()
+    {
+        string original = Path.Combine(_root, "Original");
+        string copy = Path.Combine(_root, "Copy");
+        Directory.CreateDirectory(original);
+        Directory.CreateDirectory(copy);
+        string media = Path.Combine(original, "a.mp4");
+        File.WriteAllText(media, "x");
+        // As yt-dlp may report it: the same file, but not the way it is read back.
+        new DownloadHistoryStore(Path.Combine(original, "history.json"))
+            .Add(new DownloadHistoryItem("A", Path.Combine(original, ".", "a.mp4"), null));
+        File.Copy(Path.Combine(original, "history.json"), Path.Combine(copy, "history.json"));
+        var store = new DownloadHistoryStore(Path.Combine(copy, "history.json"));
+        store.Refresh();
+        DownloadHistoryItem shown = store.Items.Single();
+        Assert.That(Path.GetFullPath(shown.FilePath), Is.EqualTo(media));
+
+        string copiedMedia = Path.Combine(copy, "a.mp4");
+        File.Copy(media, copiedMedia);
+
+        store.Refresh();
+        Assert.That(store.Items.Single().FilePath, Is.EqualTo(copiedMedia));
+        Assert.That(store.Remove(store.Items.Single()), Is.True);
+        Assert.That(store.Items, Is.Empty);
+    }
+
+    [Test]
+    public void Remove_FindsAnEntryWhoseFileIsReadBackUnderAnotherPath()
+    {
+        string file = CreateFile("a.mp4");
+        var store = new DownloadHistoryStore(Path.Combine(_root, "history.json"));
+        var item = new DownloadHistoryItem("A", Path.Combine(_root, ".", "a.mp4"), null);
+        store.Add(item);
+
+        Assert.That(store.Remove(item), Is.True);
+        store.Refresh();
+        Assert.That(store.Items, Is.Empty);
+        Assert.That(File.Exists(file), Is.True);
+    }
+
+    [Test]
     public void ForPath_ReturnsOneInstancePerFile()
     {
         string historyPath = Path.Combine(_root, "history.json");

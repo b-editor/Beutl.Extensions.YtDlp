@@ -110,7 +110,7 @@ public sealed class DownloadHistoryStore
 
             using FileStream? fileLock = LockForChange();
             List<DownloadHistoryItem> items = ReadItems();
-            items.Remove(item);
+            items.RemoveAll(read => IsSameEntry(read, item));
             Save(items);
             return true;
         }
@@ -152,7 +152,7 @@ public sealed class DownloadHistoryStore
     }
 
     // Entries whose file was moved or deleted are dropped rather than shown as dead rows. An entry that is already
-    // shown keeps its item, so that the list does not rebuild its row.
+    // shown keeps its item, so that the list does not rebuild its row, unless its file is found elsewhere now.
     private List<DownloadHistoryItem> GetAvailableItems(List<HistoryEntry> entries)
     {
         var items = new List<DownloadHistoryItem>();
@@ -161,7 +161,7 @@ public sealed class DownloadHistoryStore
             if (FindFile(entry) is not { } file) continue;
 
             DownloadHistoryItem item = entry.ToItem(file);
-            items.Add(Items.FirstOrDefault(shown => IsSameEntry(shown, item)) ?? item);
+            items.Add(Items.FirstOrDefault(shown => shown.FilePath == file && IsSameEntry(shown, item)) ?? item);
         }
 
         return items;
