@@ -45,6 +45,9 @@ public sealed class YtDlpExtension : BrowserDownloadExtension
         if (Environment.CreateRunner() is not { } runner)
         {
             ShowInstallNotification(editorContext.GetRequiredService<INotificationService>());
+            // Handled, although nothing is downloaded. Beutl asks only for web pages, never for a media file shown on its
+            // own, and its own download refuses to save a web page: unless another extension took the page, false would ask
+            // for a folder and then fail.
             return true;
         }
 

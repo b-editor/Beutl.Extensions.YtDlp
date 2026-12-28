@@ -95,10 +95,10 @@ public sealed class YtDlpTabViewModel : IToolContext
         HasLog = LogText.Select(t => !string.IsNullOrEmpty(t)).ToReadOnlyReactivePropertySlim().AddTo(_disposables);
 
         _materialsHistoryStore = DownloadHistoryStore.Materials;
-        _materialsHistoryStore.EnsureLoaded();
+        _materialsHistoryStore.Refresh();
         MaterialsHistory = _materialsHistoryStore.Items;
         _sceneHistoryStore = DownloadHistoryStore.ForPath(SceneDownloadPaths.GetHistoryPath(_scene));
-        _sceneHistoryStore.EnsureLoaded();
+        _sceneHistoryStore.Refresh();
         History = _sceneHistoryStore.Items;
         HasSessionHistory = History.CollectionChangedAsObservable()
             .Select(_ => History.Count > 0)
@@ -566,13 +566,16 @@ public sealed class YtDlpTabViewModel : IToolContext
         return Presets.FirstOrDefault(p => p.Preset == preset) ?? Presets[0];
     }
 
-    // Called from the process reader thread.
     private void OnOutputEvent(VideoItem item, YtDlpOutputEvent ev)
     {
         Dispatcher.UIThread.Post(() =>
         {
             switch (ev)
             {
+                // yt-dlp's last lines can run here after the download has ended. The row then keeps its final state.
+                case DownloadProgressEvent or PostProcessEvent { IsStarted: true } when !item.IsActive.Value:
+                    break;
+
                 case DownloadProgressEvent progress:
                     if (progress.Fraction is { } fraction)
                     {
