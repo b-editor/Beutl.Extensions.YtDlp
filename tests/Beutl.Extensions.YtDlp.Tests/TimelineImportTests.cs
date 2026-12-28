@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Avalonia.Threading;
 using Beutl.Editor.Models;
 using Beutl.Editor.Services;
 using Beutl.Extensibility;
@@ -149,6 +150,43 @@ public class TimelineImportTests
         await item.Download();
 
         Assert.That(_viewModel.History.Single().FilePath, Is.EqualTo(Path.Combine(_root, "tab.mp4")));
+    }
+
+    [Test]
+    public void FinishedDownloadKeepsItsStatusWhenTheLastOutputArrivesWithTheEnd()
+    {
+        UseYtDlpScript("""
+            for arg do
+                if [ "$previous" = '-P' ]; then directory="$arg"; fi
+                previous="$arg"
+            done
+            touch "$directory/tab.mp4"
+            printf '[beutl:file]%s/tab.mp4\n' "$directory"
+            printf '[beutl:pp]started|Merger\n'
+            touch "$0.done"
+            """);
+        _viewModel.OutputDirectory.Value = _root;
+        _viewModel.AddToTimelineAfterDownload.Value = false;
+        using var item = new VideoItem(new YtDlpSearchResult { Url = "https://example.org/video" }, _viewModel);
+
+        var frame = new DispatcherFrame();
+        Dispatcher.UIThread.Post(async () =>
+        {
+            Task download = item.Download();
+            // Keeps the UI thread busy until all of the output waits for it.
+            SpinWait.SpinUntil(() => File.Exists(Path.Combine(_root, "yt-dlp.done")), TimeSpan.FromSeconds(5));
+            Thread.Sleep(200);
+            await download;
+            Dispatcher.UIThread.Post(() => frame.Continue = false, DispatcherPriority.Background);
+        });
+        Dispatcher.UIThread.PushFrame(frame);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.StatusText.Value, Does.Contain("tab.mp4"));
+            Assert.That(item.IsIndeterminate.Value, Is.False);
+            Assert.That(item.Progress.Value, Is.EqualTo(100));
+        });
     }
 
     [Test]

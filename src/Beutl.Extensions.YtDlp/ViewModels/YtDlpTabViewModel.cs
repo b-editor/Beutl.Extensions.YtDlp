@@ -566,13 +566,16 @@ public sealed class YtDlpTabViewModel : IToolContext
         return Presets.FirstOrDefault(p => p.Preset == preset) ?? Presets[0];
     }
 
-    // Called from the process reader thread.
     private void OnOutputEvent(VideoItem item, YtDlpOutputEvent ev)
     {
         Dispatcher.UIThread.Post(() =>
         {
             switch (ev)
             {
+                // yt-dlp's last lines can run here after the download has ended. The row then keeps its final state.
+                case DownloadProgressEvent or PostProcessEvent { IsStarted: true } when !item.IsActive.Value:
+                    break;
+
                 case DownloadProgressEvent progress:
                     if (progress.Fraction is { } fraction)
                     {
