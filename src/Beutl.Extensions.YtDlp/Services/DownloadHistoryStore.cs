@@ -112,7 +112,7 @@ public sealed class DownloadHistoryStore
 
             using FileStream? fileLock = LockForChange();
             List<HistoryEntry> entries = ReadForChange();
-            entries.RemoveAll(entry => IsSameEntry(entry.ToItem(entry.FilePath), item));
+            entries.RemoveAll(entry => IsSameEntry(entry.ToItem(FindFile(entry) ?? entry.FilePath), item));
             Save(entries);
             return true;
         }

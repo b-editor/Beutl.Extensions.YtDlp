@@ -335,6 +335,26 @@ public class DownloadHistoryStoreTests
     }
 
     [Test]
+    public void Remove_WorksInAProjectThatComesFromWindows()
+    {
+        string historyPath = Path.Combine(_root, "history.json");
+        CreateFile("a.mp4");
+        File.WriteAllText(historyPath, new JsonArray(new JsonObject
+        {
+            ["Title"] = "A",
+            ["FilePath"] = @"Z:\Project\a.mp4",
+            ["RelativePath"] = "a.mp4",
+            ["DownloadedAt"] = "2026-12-01T00:00:00+00:00",
+        }).ToJsonString());
+        var store = new DownloadHistoryStore(historyPath);
+        store.Refresh();
+
+        Assert.That(store.Remove(store.Items.Single()), Is.True);
+        Assert.That(store.Items, Is.Empty);
+        Assert.That(JsonNode.Parse(File.ReadAllText(historyPath))!.AsArray(), Is.Empty);
+    }
+
+    [Test]
     public void ForPath_ReturnsOneInstancePerFile()
     {
         string historyPath = Path.Combine(_root, "history.json");
