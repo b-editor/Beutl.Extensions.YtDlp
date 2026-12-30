@@ -216,13 +216,13 @@ public class TimelineImportTests
     }
 
     [Test]
-    public void PlaylistPageDoesNotStartABulkDownload()
+    public async Task PlaylistPageDoesNotStartABulkDownload()
     {
         UseYtDlpScript("""
             printf '%s\n' '{"_type":"playlist","entries":[]}'
             """);
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _extension.TryDownloadPageAsync(_editor, new Uri("https://example.org/playlist"), null, CancellationToken.None));
         Assert.That(_viewModel.SearchResults.Value, Is.Empty);
     }
