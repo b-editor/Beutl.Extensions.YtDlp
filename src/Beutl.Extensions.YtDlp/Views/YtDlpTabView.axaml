@@ -141,7 +141,7 @@
                         ToolTip.Tip="{x:Static res:Strings.DownloadSettingsHint}">
                     <ui:FASymbolIcon FontSize="16" Symbol="Settings" />
                     <Button.Flyout>
-                        <Flyout FlyoutPresenterTheme="{DynamicResource PropertyFieldFlyoutPresenter}" Placement="BottomEdgeAlignedRight">
+                        <Flyout Placement="BottomEdgeAlignedRight">
                             <StackPanel Width="304" Spacing="8">
                                 <Border Theme="{DynamicResource PropertyFieldBorder}" ToolTip.Tip="{x:Static res:Strings.SharedFormatHint}">
                                     <ComboBox AutomationProperties.Name="{x:Static res:Strings.SharedFormat}"
@@ -338,8 +338,7 @@
                                                                     ToolTip.Tip="{Binding FormatChipToolTip.Value}">
                                                         <TextBlock Text="{Binding FormatChipText.Value}" TextTrimming="CharacterEllipsis" />
                                                         <DropDownButton.Flyout>
-                                                            <Flyout FlyoutPresenterTheme="{DynamicResource PropertyFieldFlyoutPresenter}"
-                                                                    Opening="OnFormatFlyoutOpening"
+                                                            <Flyout Opening="OnFormatFlyoutOpening"
                                                                     Placement="BottomEdgeAlignedLeft">
                                                                 <StackPanel Width="304" Spacing="8">
                                                                     <StackPanel IsVisible="{Binding IsLoadingFormats.Value}"
