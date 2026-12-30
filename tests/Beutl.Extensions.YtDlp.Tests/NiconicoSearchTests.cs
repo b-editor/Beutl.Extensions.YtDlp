@@ -7,26 +7,26 @@ namespace Beutl.Extensions.YtDlp.Tests;
 public class NiconicoSearchTests
 {
     [Test]
-    public void SearchAsync_HttpTimeoutIsReportedAsFailure()
+    public async Task SearchAsync_HttpTimeoutIsReportedAsFailure()
     {
         using var client = new HttpClient(new PendingHandler()) { Timeout = TimeSpan.FromMilliseconds(20) };
 
-        var error = Assert.ThrowsAsync<TimeoutException>(async () =>
-            await NiconicoSearch.SearchAsync(client, "test", 1).WaitAsync(TimeSpan.FromSeconds(5)))!;
+        var error = await Assert.ThrowsAsync<TimeoutException>(async () =>
+            await NiconicoSearch.SearchAsync(client, "test", 1).WaitAsync(TimeSpan.FromSeconds(5)));
 
-        Assert.That(error.InnerException, Is.InstanceOf<OperationCanceledException>());
+        Assert.That(error!.InnerException, Is.InstanceOf<OperationCanceledException>());
     }
 
     [Test]
-    public void SearchAsync_CallerCancellationRemainsCancellation()
+    public async Task SearchAsync_CallerCancellationRemainsCancellation()
     {
         using var client = new HttpClient(new PendingHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(20));
 
-        var error = Assert.CatchAsync<OperationCanceledException>(async () =>
-            await NiconicoSearch.SearchAsync(client, "test", 1, cts.Token).WaitAsync(TimeSpan.FromSeconds(5)))!;
+        var error = await Assert.CatchAsync<OperationCanceledException>(async () =>
+            await NiconicoSearch.SearchAsync(client, "test", 1, cts.Token).WaitAsync(TimeSpan.FromSeconds(5)));
 
-        Assert.That(error.CancellationToken, Is.EqualTo(cts.Token));
+        Assert.That(error!.CancellationToken, Is.EqualTo(cts.Token));
     }
 
     [TestCase(null, null)]

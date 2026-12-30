@@ -15,6 +15,8 @@ public class YtDlpIntegrationTests
     // "Me at the zoo" - the first YouTube video (19 seconds).
     private const string TestUrl = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
 
+    // DependsOnTest could reinstall yt-dlp when only a single network test is selected.
+#pragma warning disable CS0618 // Keep Order until NUnit supports ordering without dependencies.
     [Test, Order(1)]
     public async Task Install_DownloadsAndVerifiesBinary()
     {
@@ -117,6 +119,7 @@ public class YtDlpIntegrationTests
     // YouTube often serves no single-file format at all, so without ffmpeg the download may instead
     // fail with the message that asks for FFmpeg.
     [Test, Order(5)]
+#pragma warning restore CS0618
     public async Task Download_Best_ProducesOneFileAtTheReportedPath()
     {
         YtDlpRunner runner = CreateRunner();
