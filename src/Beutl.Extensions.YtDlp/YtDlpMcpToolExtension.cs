@@ -93,6 +93,7 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
             isSlowBuild = environment.IsSlowBuild.Value,
             ffmpegAvailable = environment.FFmpegLocation.Value != null,
             ffmpegLocation = environment.FFmpegLocation.Value,
+            jsRuntime = environment.JsRuntime?.Argument,
             defaultPreset = ToName(GetDefaultPreset()),
             searchResultCount = DownloaderSettings.SearchResultCount.Value,
             sceneOpen = scene != null,
@@ -122,6 +123,7 @@ public sealed partial class YtDlpMcpToolExtension : McpToolExtension
             version = (installer.Component as YtDlpComponent)?.InstalledVersion,
             executablePath = Environment.ExecutablePath.Value,
             ffmpegAvailable = Environment.FFmpegLocation.Value != null,
+            jsRuntime = Environment.JsRuntime?.Argument,
         });
     }
 

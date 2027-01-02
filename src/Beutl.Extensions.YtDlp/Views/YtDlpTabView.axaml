@@ -241,18 +241,31 @@
             </ui:FAInfoBar.ActionButton>
         </ui:FAInfoBar>
 
-        <ui:FAInfoBar Title="{x:Static res:Strings.FasterStartup}"
-                      Grid.Row="2"
-                      Margin="8,8,8,0"
-                      IsClosable="True"
-                      IsOpen="{Binding IsSlowBuild.Value}"
-                      IsVisible="{Binding IsSlowBuild.Value}"
-                      Message="{x:Static res:Strings.FasterStartupHint}"
-                      Severity="Informational">
-            <ui:FAInfoBar.ActionButton>
-                <Button Click="UpdateYtDlp" Content="{x:Static lang:Strings.Update}" />
-            </ui:FAInfoBar.ActionButton>
-        </ui:FAInfoBar>
+        <StackPanel Grid.Row="2">
+            <ui:FAInfoBar Title="{x:Static res:Strings.JsRuntimeMissing}"
+                          Margin="8,8,8,0"
+                          IsClosable="True"
+                          IsOpen="{Binding CanAddJsRuntime.Value}"
+                          IsVisible="{Binding CanAddJsRuntime.Value}"
+                          Message="{x:Static res:Strings.JsRuntimeMissingHint}"
+                          Severity="Warning">
+                <ui:FAInfoBar.ActionButton>
+                    <Button Click="UpdateYtDlp" Content="{x:Static lang:Strings.Update}" />
+                </ui:FAInfoBar.ActionButton>
+            </ui:FAInfoBar>
+
+            <ui:FAInfoBar Title="{x:Static res:Strings.FasterStartup}"
+                          Margin="8,8,8,0"
+                          IsClosable="True"
+                          IsOpen="{Binding IsSlowBuild.Value}"
+                          IsVisible="{Binding IsSlowBuild.Value}"
+                          Message="{x:Static res:Strings.FasterStartupHint}"
+                          Severity="Informational">
+                <ui:FAInfoBar.ActionButton>
+                    <Button Click="UpdateYtDlp" Content="{x:Static lang:Strings.Update}" />
+                </ui:FAInfoBar.ActionButton>
+            </ui:FAInfoBar>
+        </StackPanel>
 
         <Carousel Grid.Row="3" SelectedIndex="{Binding #tabStrip.SelectedIndex}">
             <!--  検索  -->

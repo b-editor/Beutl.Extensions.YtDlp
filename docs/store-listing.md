@@ -52,30 +52,30 @@ yt-dlp で動画・音声を検索・ダウンロードしてタイムライン�
 
 - ダウンロードするコンテンツの著作権と、各サイトの利用規約は、ご自身の責任で確認してください。
 - 権利者の許諾がないコンテンツや、利用規約でダウンロードが認められていないコンテンツはダウンロードしないでください。違法にアップロードされたものと知りながら著作物をダウンロードすることは、著作権法で禁止されています。
-- yt-dlp と FFmpeg は同梱していません。yt-dlp はインストールを選んだときに GitHub の公式リリースから取得します。
+- yt-dlp、Deno、FFmpeg は同梱していません。yt-dlp と、YouTube のダウンロードに使う Deno は、インストールを選んだときに GitHub の公式リリースから取得します。
 
 ---
 
 Downloads videos and audio with yt-dlp and adds them to the Beutl timeline. The UI follows Beutl’s display language and supports English, Japanese, Simplified Chinese, Korean, and Spanish.
 ```
 
-## リリース 1.1.9
+## リリース 1.1.10
 
 | 項目 | 値 |
 | --- | --- |
-| バージョン | 1.1.9 |
+| バージョン | 1.1.10 |
 | 対応バージョン（targetVersion） | `2.0.0-preview.25` |
-| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.9.nupkg` |
+| ファイル | `src/Beutl.Extensions.YtDlp/bin/Release/Beutl.Extensions.YtDlp.1.1.10.nupkg` |
 
 対応バージョンは NuGet のバージョン範囲として解釈され、`2.0.0-preview.25` は「2.0.0-preview.25 以上」を意味します。リリースを作成した直後は `1.0.0-preview.10` が入っているので、必ず書き換えてください。
 
 ### リリースの説明
 
 ```text
-Beutl 2.0.0-preview.25 に対応しました。タブとダイアログを Beutl の新しい UI デザインに合わせ、プロジェクトやシーンの名前を変えてもダウンロード履歴が引き継がれるようになりました。以前のバージョンの履歴は、名前を変える前に yt-dlp タブを一度開くと引き継がれます。タイムラインに追加した動画は、フレームに収まる大きさで表示されます。
+YouTube のダウンロードが「HTTP Error 403: Forbidden」で失敗したとき、自動的に再試行するようにしました。また、yt-dlp が YouTube で使う JavaScript ランタイム（Deno）を yt-dlp と一緒にインストールします。yt-dlp をインストール済みで、タブに更新の案内が出た場合は、yt-dlp を更新してください。
 ```
 
-まだ公開していない場合は、古いリリースは作らずに 1.1.9 から公開してかまいません。そのときのリリースの説明は次のとおりです。
+まだ公開していない場合は、古いリリースは作らずに 1.1.10 から公開してかまいません。そのときのリリースの説明は次のとおりです。
 
 ```text
 最初のリリースです。YouTube / SoundCloud / ニコニコ動画 / Bilibili の検索、URL や Beutl のブラウザーからの取得、形式を選んだダウンロード、タイムラインへの自動追加、ダウンロード履歴、yt-dlp の自動インストールと更新、AI エージェント向けの MCP ツールに対応しています。

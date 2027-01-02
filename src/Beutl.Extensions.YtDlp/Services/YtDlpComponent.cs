@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Beutl.Extensions.YtDlp.Resources;
+using Beutl.Logging;
 using Beutl.RuntimeComponents;
+using Microsoft.Extensions.Logging;
 
 namespace Beutl.Extensions.YtDlp.Services;
 
@@ -10,6 +12,11 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
 {
     // Saved by Beutl, so it stays the same.
     public const string ComponentId = "Beutl.Extensions.YtDlp.yt-dlp";
+
+    private static readonly ILogger s_logger = Log.CreateLogger<YtDlpComponent>();
+
+    // Replaced by tests, which have a release of their own.
+    internal Uri DenoReleaseBaseUri { get; init; } = new(YtDlpReleaseAssets.LatestDenoReleaseBaseUrl);
 
     // Replaced by tests, which have a release of their own.
     internal Uri ReleaseBaseUri { get; init; } = new(YtDlpReleaseAssets.LatestReleaseBaseUrl);
@@ -63,7 +70,12 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
 
         await using Stream stream = await httpClient.GetStreamAsync(YtDlpReleaseAssets.LatestReleaseApiUrl, cancellationToken);
         using JsonDocument release = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        return YtDlpReleaseAssets.DescribeRelease(release.RootElement, YtDlpReleaseAssets.GetAssetName(), installed?.Version);
+        // An installation from before Deno came with yt-dlp gets it through an update.
+        bool lacksJsRuntime = installed != null
+            && YtDlpReleaseAssets.GetDenoAssetName() != null
+            && await Task.Run(JsRuntime.Resolve, cancellationToken) == null;
+        return YtDlpReleaseAssets.DescribeRelease(
+            release.RootElement, YtDlpReleaseAssets.GetAssetName(), installed?.Version, lacksJsRuntime);
     }
 
     public override async Task InstallAsync(RuntimeComponentInstallContext context, CancellationToken cancellationToken)
@@ -86,6 +98,7 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
         string files = Path.Combine(work, "files");
         await context.ExtractAsync(archive, files, cancellationToken);
         PreparePayload(files);
+        await AddDenoAsync(context, work, files, cancellationToken);
 
         // The first launch of freshly written binaries can take a while (the OS inspects them once). One that does not start is not kept.
         context.Report(Strings.CheckingInstallation);
@@ -96,6 +109,51 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
 
         // Before the installation ends, so that open tabs and the settings show the new version then.
         await Environment.RefreshAsync(CancellationToken.None);
+    }
+
+    // Deno is added even where Node is installed, as it runs YouTube's code with fewer permissions. yt-dlp is still
+    // of use without it, so a failure here does not fail the installation.
+    private async Task AddDenoAsync(
+        RuntimeComponentInstallContext context, string work, string files, CancellationToken cancellationToken)
+    {
+        if (YtDlpReleaseAssets.GetDenoAssetName() is not { } assetName) return;
+
+        string destination = Path.Combine(files, JsRuntime.DenoFileName);
+        try
+        {
+            // An update of yt-dlp keeps the Deno it has.
+            if (await Task.Run(() => JsRuntime.IsUsable("deno", JsRuntime.ManagedDenoPath), cancellationToken))
+            {
+                File.Copy(JsRuntime.ManagedDenoPath, destination, overwrite: true);
+                return;
+            }
+
+            string checksums = await context.HttpClient.GetStringAsync(
+                new Uri(DenoReleaseBaseUri, assetName + ".sha256sum"), cancellationToken);
+            string checksum = YtDlpReleaseAssets.FindDenoChecksum(checksums)
+                ?? throw new RuntimeComponentException($"The Deno release has no checksum for {assetName}.");
+
+            string archive = Path.Combine(work, assetName);
+            await context.DownloadAsync(
+                new RuntimeComponentDownload(new Uri(DenoReleaseBaseUri, assetName).AbsoluteUri)
+                {
+                    Checksum = RuntimeComponentChecksum.FromHex(HashAlgorithmName.SHA256, checksum),
+                },
+                archive, cancellationToken);
+            string extracted = Path.Combine(work, "deno-files");
+            await context.ExtractAsync(archive, extracted, cancellationToken);
+
+            string deno = Path.Combine(extracted, JsRuntime.DenoFileName);
+            MakeExecutable(deno);
+            if (!await Task.Run(() => JsRuntime.IsUsable("deno", deno), cancellationToken))
+                throw new RuntimeComponentException("The downloaded Deno does not start.");
+
+            File.Move(deno, destination, overwrite: true);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            s_logger.LogWarning(ex, "Deno could not be installed; yt-dlp is installed without it");
+        }
     }
 
     public override async Task UninstallAsync(CancellationToken cancellationToken)
@@ -131,6 +189,11 @@ internal sealed class YtDlpComponent(YtDlpEnvironment? environment = null) : Run
             File.Move(executable, destination, overwrite: true);
         }
 
+        MakeExecutable(destination);
+    }
+
+    private static void MakeExecutable(string destination)
+    {
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(destination,

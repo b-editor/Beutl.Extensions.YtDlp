@@ -125,7 +125,7 @@
     <value>Install yt-dlp</value>
   </data>
   <data name="InstallDescription" xml:space="preserve">
-    <value>The latest yt-dlp release will be downloaded from GitHub and installed in this folder.</value>
+    <value>The latest yt-dlp release will be downloaded from GitHub and installed in this folder, together with Deno, which YouTube downloads need.</value>
   </data>
   <data name="InstallNotice" xml:space="preserve">
     <value>You are responsible for checking the terms of use and copyright of the content you download.</value>
@@ -387,5 +387,14 @@
   </data>
   <data name="YtDlpExitError" xml:space="preserve">
     <value>yt-dlp exited with error code {0}: {1}</value>
+  </data>
+  <data name="JsRuntimeMissing" xml:space="preserve">
+    <value>YouTube downloads need an update</value>
+  </data>
+  <data name="JsRuntimeMissingHint" xml:space="preserve">
+    <value>Update yt-dlp to add Deno, the JavaScript runtime that yt-dlp uses for YouTube.</value>
+  </data>
+  <data name="RetryingForbidden" xml:space="preserve">
+    <value>YouTube refused the download (HTTP 403). Retrying...</value>
   </data>
 </root>

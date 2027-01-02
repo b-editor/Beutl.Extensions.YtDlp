@@ -28,6 +28,7 @@ public class YtDlpIntegrationTests
 
         Assert.That(result.IsInstalled, Is.True, result.Failure?.Message);
         Assert.That(File.Exists(YtDlpLocator.ManagedExecutablePath), Is.True);
+        Assert.That(File.Exists(JsRuntime.ManagedDenoPath), Is.EqualTo(YtDlpReleaseAssets.GetDenoAssetName() != null));
         RuntimeComponentInfo? installed = await component.FindInstalledAsync(cts.Token);
         Assert.That(installed?.Version, Is.Not.Null.And.Not.Empty);
         using var client = new HttpClient();
@@ -165,6 +166,6 @@ public class YtDlpIntegrationTests
     {
         string? executable = YtDlpLocator.ResolveExecutable(null);
         Assume.That(executable, Is.Not.Null, "yt-dlp is not installed; run Install_DownloadsAndVerifiesBinary first");
-        return new YtDlpRunner(executable!);
+        return new YtDlpRunner(executable!, JsRuntime.Resolve());
     }
 }
