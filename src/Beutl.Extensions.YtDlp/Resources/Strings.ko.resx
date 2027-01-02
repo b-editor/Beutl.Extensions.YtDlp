@@ -125,7 +125,7 @@
     <value>yt-dlp 설치</value>
   </data>
   <data name="InstallDescription" xml:space="preserve">
-    <value>GitHub에서 최신 yt-dlp와 YouTube 다운로드에 필요한 Deno를 다운로드해 다음 폴더에 설치합니다.</value>
+    <value>GitHub에서 최신 yt-dlp를 다운로드해 다음 폴더에 설치합니다. 지원되는 환경에서는 YouTube 다운로드에 필요한 Deno도 함께 추가합니다.</value>
   </data>
   <data name="InstallNotice" xml:space="preserve">
     <value>다운로드할 콘텐츠의 이용 약관과 저작권을 직접 확인하세요.</value>

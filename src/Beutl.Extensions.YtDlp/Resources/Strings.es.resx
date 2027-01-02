@@ -125,7 +125,7 @@
     <value>Instalar yt-dlp</value>
   </data>
   <data name="InstallDescription" xml:space="preserve">
-    <value>Se descargará desde GitHub la última versión de yt-dlp, junto con Deno, necesario para descargar de YouTube, y se instalará en esta carpeta.</value>
+    <value>Se descargará la última versión de yt-dlp desde GitHub y se instalará en esta carpeta. Donde esté disponible, también se añadirá Deno, necesario para descargar de YouTube.</value>
   </data>
   <data name="InstallNotice" xml:space="preserve">
     <value>Es tu responsabilidad consultar las condiciones de uso y los derechos de autor del contenido que descargues.</value>

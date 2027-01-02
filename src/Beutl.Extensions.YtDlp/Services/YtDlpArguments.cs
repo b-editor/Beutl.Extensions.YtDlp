@@ -173,6 +173,19 @@ public static class YtDlpArguments
         return args;
     }
 
+    // Whether a command line enables a JavaScript runtime. `--no-js-runtimes` clears those before it.
+    internal static bool EnablesJsRuntime(IEnumerable<string> arguments)
+    {
+        bool enabled = false;
+        foreach (string argument in arguments)
+        {
+            if (argument == "--no-js-runtimes") enabled = false;
+            else if (IsOption(argument, "--js-runtimes")) enabled = true;
+        }
+
+        return enabled;
+    }
+
     private static bool IsOption(string argument, string option)
         => argument == option || argument.StartsWith(option + "=", StringComparison.Ordinal);
 

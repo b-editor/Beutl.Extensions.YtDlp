@@ -28,7 +28,7 @@ UI は Beutl の表示言語に合わせて、日本語、英語、簡体字中�
 - Beutl 2.0.0-preview.25 以降
 - FFmpeg（映像と音声の結合と、音声の m4a への変換に使います。YouTube の動画は多くが映像と音声に分かれて提供されるため、実質的に必須です。Beutl がインストールしたもの（Windows・Linux は `~/.beutl/ffmpeg`、macOS は Homebrew の `ffmpeg@8`）と PATH 上のものから、実際に起動できるものを自動検出します）
 - yt-dlp は、拡張機能か、Beutl の「設定」→「追加コンポーネント」からインストールできます。既に PATH 上にある場合はそれを使います。
-- JavaScript ランタイム（yt-dlp が YouTube の動画の取得に使います）。拡張機能から yt-dlp をインストール・更新すると、Deno も `~/.beutl/yt-dlp` に入ります。パソコンにインストールされている Deno（2.3 以降）と Node.js（22 以降）も自動で検出します。自分で選ぶ場合は、追加引数に `--js-runtimes` を指定してください。
+- JavaScript ランタイム（yt-dlp が YouTube の動画の取得に使います）。拡張機能から yt-dlp をインストール・更新すると、Deno も `~/.beutl/yt-dlp` に入ります。Deno の配布がない 32 ビット環境や、Deno の取得に失敗した環境では、yt-dlp だけが入ります。その場合は、[yt-dlp の案内](https://github.com/yt-dlp/yt-dlp/wiki/EJS)に沿って対応するランタイムを別途インストールしてください。パソコンにインストールされている Deno（2.3 以降）と Node.js（22 以降）も自動で検出します。自分で選ぶ場合は、追加引数に `--js-runtimes` を指定してください。
 - YouTube が「HTTP Error 403」を返したときは、yt-dlp のメンテナーが案内している別のクライアント（[yt-dlp#18323](https://github.com/yt-dlp/yt-dlp/issues/18323)）と、既定のクライアントで 1 回ずつ再試行します。追加引数に `--extractor-args` がある場合は、その指定のまま再試行します。
 
 ## 利用上の注意

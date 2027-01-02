@@ -133,7 +133,9 @@ public sealed class YtDlpRunner(string executablePath, JsRuntime? jsRuntime = nu
         lock (files) hasFiles = files.Count > 0;
         if (IsForbidden(result) && !hasFiles && YtDlpArguments.IsYouTubeUrl(request.Url))
         {
-            bool hasJsRuntime = !result.StandardError.Contains("No supported JavaScript runtime", StringComparison.Ordinal);
+            // The warning alone is not enough to tell, as `--no-warnings` hides it.
+            bool hasJsRuntime = YtDlpArguments.EnablesJsRuntime(YtDlpArguments.WithDefaults(arguments, JsRuntime))
+                                && !result.StandardError.Contains("No supported JavaScript runtime", StringComparison.Ordinal);
             string?[] retries = [YtDlpArguments.GetFallbackYouTubeClients(hasJsRuntime), null];
             foreach (string? clients in retries)
             {
@@ -172,7 +174,8 @@ public sealed class YtDlpRunner(string executablePath, JsRuntime? jsRuntime = nu
                     Strings.NoOutputPath, result.ExitCode, result.StandardError);
             }
 
-            reported = files.ToArray();
+            // A retry reports again the files that the attempt before it finished.
+            reported = files.Distinct().ToArray();
         }
 
         if (FindMissingOutputError(reported) is { } error)

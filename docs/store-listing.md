@@ -72,7 +72,7 @@ Downloads videos and audio with yt-dlp and adds them to the Beutl timeline. The 
 ### リリースの説明
 
 ```text
-YouTube のダウンロードが「HTTP Error 403: Forbidden」で失敗したとき、自動的に再試行するようにしました。また、yt-dlp が YouTube で使う JavaScript ランタイム（Deno）を yt-dlp と一緒にインストールします。yt-dlp をインストール済みで、タブに更新の案内が出た場合は、yt-dlp を更新してください。
+YouTube のダウンロードが「HTTP Error 403: Forbidden」で失敗したとき、自動的に再試行するようにしました。また、yt-dlp が YouTube で使う JavaScript ランタイム（Deno）を、対応する環境では yt-dlp と一緒にインストールします。yt-dlp をインストール済みで、タブに更新の案内が出た場合は、yt-dlp を更新してください。
 ```
 
 まだ公開していない場合は、古いリリースは作らずに 1.1.10 から公開してかまいません。そのときのリリースの説明は次のとおりです。

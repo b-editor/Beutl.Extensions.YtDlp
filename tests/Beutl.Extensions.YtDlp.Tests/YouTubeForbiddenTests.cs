@@ -47,8 +47,8 @@ public class YouTubeForbiddenTests
 
     private string[] Calls => File.ReadAllLines(Path.Combine(_root, "calls"));
 
-    private Task<IReadOnlyList<string>> Download(YtDlpRunner runner, string url = YouTube)
-        => runner.DownloadAsync(new YtDlpDownloadRequest(url, _root, FormatPreset.Best, null, "/ffmpeg", null), null, null);
+    private Task<IReadOnlyList<string>> Download(YtDlpRunner runner, string url = YouTube, string? extra = null)
+        => runner.DownloadAsync(new YtDlpDownloadRequest(url, _root, FormatPreset.Best, null, "/ffmpeg", extra), null, null);
 
     [Test]
     public async Task RetriesWithoutVisionOs()
@@ -70,6 +70,17 @@ public class YouTubeForbiddenTests
         Assert.That(Calls[1], Does.Contain("youtube:player_client=default,ios_producer,-visionos "));
     }
 
+    [TestCase(false, "--no-warnings", "default,ios_producer,-visionos")]
+    [TestCase(true, "--no-warnings --no-js-runtimes", "default,ios_producer,-visionos")]
+    [TestCase(false, "--js-runtimes=quickjs", "default,-visionos")]
+    public async Task ChoosesTheFallbackFromTheEnabledRuntimes(bool hasRuntime, string extra, string clients)
+    {
+        YtDlpRunner runner = Fake(hasRuntime ? new JsRuntime("deno", "/deno") : null, Forbidden);
+
+        await Download(runner, extra: extra);
+        Assert.That(Calls[1], Does.Contain($"youtube:player_client={clients} "));
+    }
+
     [Test]
     public async Task FallsBackToTheDefaultClients()
     {
@@ -78,6 +89,14 @@ public class YouTubeForbiddenTests
         Assert.That(await Download(runner), Has.Count.EqualTo(1));
         Assert.That(Calls, Has.Length.EqualTo(3));
         Assert.That(Calls[2], Does.Not.Contain("player_client"));
+    }
+
+    [Test]
+    public async Task ReportsAFileOfSeveralAttemptsOnce()
+    {
+        YtDlpRunner runner = Fake(null, Forbidden, $"echo '{YtDlpArguments.OutputFilePrefix}{_root}/out.mp4'; {Forbidden}");
+
+        Assert.That(await Download(runner), Has.Count.EqualTo(1));
     }
 
     [Test]
