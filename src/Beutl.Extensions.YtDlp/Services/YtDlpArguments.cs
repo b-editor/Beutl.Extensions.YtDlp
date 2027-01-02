@@ -151,6 +151,59 @@ public static class YtDlpArguments
         };
     }
 
+    // Puts options that the extension chooses before all others, so that what the user typed still wins.
+    internal static IReadOnlyList<string> WithDefaults(
+        IReadOnlyList<string> arguments, JsRuntime? jsRuntime, string? youTubeClients = null)
+    {
+        var args = new List<string>();
+        if (jsRuntime != null && !arguments.Any(a => IsOption(a, "--js-runtimes") || a == "--no-js-runtimes"))
+        {
+            args.Add("--js-runtimes");
+            args.Add(jsRuntime.Argument);
+        }
+
+        // yt-dlp keeps only the last `--extractor-args` of an extractor, so the user's own are left alone.
+        if (youTubeClients != null && !arguments.Any(a => IsOption(a, "--extractor-args")))
+        {
+            args.Add("--extractor-args");
+            args.Add($"youtube:player_client={youTubeClients}");
+        }
+
+        args.AddRange(arguments);
+        return args;
+    }
+
+    // Whether a command line enables a JavaScript runtime. `--no-js-runtimes` clears those before it.
+    internal static bool EnablesJsRuntime(IEnumerable<string> arguments)
+    {
+        bool enabled = false;
+        foreach (string argument in arguments)
+        {
+            if (argument == "--no-js-runtimes") enabled = false;
+            else if (IsOption(argument, "--js-runtimes")) enabled = true;
+        }
+
+        return enabled;
+    }
+
+    private static bool IsOption(string argument, string option)
+        => argument == option || argument.StartsWith(option + "=", StringComparison.Ordinal);
+
+    // The clients that yt-dlp's maintainers suggest when the `visionos` one answers 403
+    // (https://github.com/yt-dlp/yt-dlp/issues/18323).
+    internal static string GetFallbackYouTubeClients(bool hasJsRuntime)
+        => hasJsRuntime ? "default,-visionos" : "default,ios_producer,-visionos";
+
+    internal static bool IsYouTubeUrl(string url)
+    {
+        if (!Uri.TryCreate(UrlDetector.Normalize(url), UriKind.Absolute, out Uri? uri)) return false;
+
+        string host = uri.Host.ToLowerInvariant();
+        return host is "youtu.be" or "youtube.com" or "youtube-nocookie.com"
+               || host.EndsWith(".youtube.com", StringComparison.Ordinal)
+               || host.EndsWith(".youtube-nocookie.com", StringComparison.Ordinal);
+    }
+
     private static void AppendCommon(List<string> args, string? ffmpegLocation, string? extraArguments)
     {
         // Output is read as UTF-8. Without this yt-dlp encodes stdout with the pipe's encoding (the ANSI

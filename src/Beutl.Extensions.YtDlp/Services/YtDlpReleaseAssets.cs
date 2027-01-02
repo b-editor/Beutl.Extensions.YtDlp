@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Beutl.RuntimeComponents;
 
 namespace Beutl.Extensions.YtDlp.Services;
@@ -18,6 +19,8 @@ public static class YtDlpReleaseAssets
 
     // Limits how often one address may ask, so an installation does not depend on it.
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
+
+    public const string LatestDenoReleaseBaseUrl = "https://github.com/denoland/deno/releases/latest/download/";
 
     public const string ChecksumsAssetName = "SHA2-256SUMS";
 
@@ -56,6 +59,34 @@ public static class YtDlpReleaseAssets
         };
     }
 
+    internal static string? GetDenoAssetName() => GetDenoAssetName(CurrentPlatform, RuntimeInformation.OSArchitecture);
+
+    // Deno has no builds for 32-bit systems.
+    internal static string? GetDenoAssetName(HostPlatform platform, Architecture architecture)
+    {
+        string? cpu = architecture switch
+        {
+            Architecture.X64 => "x86_64",
+            Architecture.Arm64 => "aarch64",
+            _ => null,
+        };
+        string? system = platform switch
+        {
+            HostPlatform.Windows => "pc-windows-msvc",
+            HostPlatform.MacOS => "apple-darwin",
+            HostPlatform.Linux => "unknown-linux-gnu",
+            _ => null,
+        };
+        return cpu != null && system != null ? $"deno-{cpu}-{system}.zip" : null;
+    }
+
+    // Deno's `.sha256sum` files hold one hash: as "<hash>  <file name>", or for Windows as PowerShell prints it.
+    internal static string? FindDenoChecksum(string checksumText)
+    {
+        Match match = Regex.Match(checksumText, "(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])");
+        return match.Success ? match.Value.ToLowerInvariant() : null;
+    }
+
     // SHA2-256SUMS lines look like "<64 hex chars>  <file name>".
     public static string? FindChecksum(string checksumsText, string assetName)
     {
@@ -76,7 +107,7 @@ public static class YtDlpReleaseAssets
     }
 
     // What GitHub's API says of a release: its version, and how large its build for this machine is.
-    internal static RuntimeComponentRelease DescribeRelease(JsonElement release, string? assetName, string? installedVersion)
+    internal static RuntimeComponentRelease DescribeRelease(JsonElement release, string? assetName, string? installedVersion, bool lacksPart = false)
     {
         string? version = release.GetProperty("tag_name").GetString();
         long? size = release.GetProperty("assets").EnumerateArray()
@@ -87,6 +118,6 @@ public static class YtDlpReleaseAssets
         bool isUpdate = Version.TryParse(version, out Version? latest)
             && Version.TryParse(installedVersion, out Version? installed)
             && latest > installed;
-        return new RuntimeComponentRelease(version, size, isUpdate);
+        return new RuntimeComponentRelease(version, size, isUpdate || lacksPart);
     }
 }

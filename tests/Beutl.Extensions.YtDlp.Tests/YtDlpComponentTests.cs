@@ -96,6 +96,8 @@ public class YtDlpComponentTests
         Assert.That(result.IsInstalled, Is.True, result.Failure?.Message);
         Assert.That(environment.ExecutablePath.Value, Is.EqualTo(YtDlpLocator.ManagedExecutablePath));
         Assert.That(YtDlpLocator.IsUnpackagedBuild(YtDlpLocator.ManagedExecutablePath), Is.True);
+        if (YtDlpReleaseAssets.GetDenoAssetName() != null)
+            Assert.That(environment.JsRuntime, Is.EqualTo(new JsRuntime("deno", JsRuntime.ManagedDenoPath)));
         Assert.That(await host.FindInstalledAsync(),
             Is.EqualTo(new RuntimeComponentInfo("2026.01.02", YtDlpLocator.InstallDirectory)));
 
@@ -109,11 +111,27 @@ public class YtDlpComponentTests
             Assert.That(dialog.Progress.Value, Is.EqualTo(1));
             Assert.That(dialog.Status.Value, Does.Contain("2026.02.03"));
             Assert.That(environment.Version.Value, Is.EqualTo("2026.02.03"));
+            Assert.That(File.Exists(JsRuntime.ManagedDenoPath), Is.EqualTo(YtDlpReleaseAssets.GetDenoAssetName() != null));
         });
 
         await host.Installer.UninstallAsync(CancellationToken.None);
         Assert.That(Directory.Exists(YtDlpLocator.InstallDirectory), Is.False);
         Assert.That(environment.ExecutablePath.Value, Is.Not.EqualTo(YtDlpLocator.ManagedExecutablePath));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task YtDlpIsInstalledEvenWhenDenoCannotBe(bool isDamaged)
+    {
+        using var server = new ReleaseServer("echo 2026.01.02");
+        server.PublishDeno(isDamaged ? "echo deno 2.9.0" : "exit 1", isDamaged ? new string('0', 64) : null);
+        using var host = new Host(server);
+
+        RuntimeComponentResult result = await host.Installer.InstallAsync(reinstall: false, CancellationToken.None);
+
+        Assert.That(result.IsInstalled, Is.True, result.Failure?.Message);
+        Assert.That(host.Environment.Version.Value, Is.EqualTo("2026.01.02"));
+        Assert.That(File.Exists(JsRuntime.ManagedDenoPath), Is.False);
     }
 
     [TestCase(true)]
@@ -211,7 +229,7 @@ public class YtDlpComponentTests
         public Host(ReleaseServer server)
         {
             Environment = new YtDlpEnvironment(new YtDlpSettings());
-            _component = new YtDlpComponent(Environment) { ReleaseBaseUri = server.Uri };
+            _component = new YtDlpComponent(Environment) { ReleaseBaseUri = server.Uri, DenoReleaseBaseUri = server.Uri };
             Installer = _manager.Register(_component);
         }
 
@@ -230,6 +248,8 @@ public class YtDlpComponentTests
         private readonly HttpListener _listener = new();
         private byte[] _archive = [];
         private string _checksum = "";
+        private byte[] _deno = [];
+        private string _denoChecksum = "";
 
         public ReleaseServer(string script)
         {
@@ -242,6 +262,7 @@ public class YtDlpComponentTests
             }
 
             Publish(script);
+            PublishDeno("echo 'deno 2.9.0 (stable)'");
             _listener.Prefixes.Add(Uri.AbsoluteUri);
             _listener.Start();
             _ = ServeAsync();
@@ -268,6 +289,19 @@ public class YtDlpComponentTests
             }
         }
 
+        public void PublishDeno(string script, string? checksum = null)
+        {
+            using var stream = new MemoryStream();
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            using (var writer = new StreamWriter(archive.CreateEntry("deno").Open()))
+            {
+                writer.Write("#!/bin/sh\n" + script + "\n");
+            }
+
+            _deno = stream.ToArray();
+            _denoChecksum = checksum ?? Convert.ToHexStringLower(SHA256.HashData(_deno));
+        }
+
         public void Dispose() => _listener.Close();
 
         private async Task ServeAsync()
@@ -277,8 +311,11 @@ public class YtDlpComponentTests
                 while (true)
                 {
                     HttpListenerContext context = await _listener.GetContextAsync();
-                    byte[] body = context.Request.Url!.AbsolutePath == "/" + YtDlpReleaseAssets.ChecksumsAssetName
+                    string path = context.Request.Url!.AbsolutePath;
+                    byte[] body = path == "/" + YtDlpReleaseAssets.ChecksumsAssetName
                         ? System.Text.Encoding.UTF8.GetBytes($"{_checksum}  {YtDlpReleaseAssets.GetAssetName()}\n")
+                        : path.EndsWith(".sha256sum") ? System.Text.Encoding.UTF8.GetBytes($"{_denoChecksum}  deno.zip\n")
+                        : path.StartsWith("/deno-") ? _deno
                         : _archive;
                     context.Response.ContentLength64 = body.Length;
                     await context.Response.OutputStream.WriteAsync(body);

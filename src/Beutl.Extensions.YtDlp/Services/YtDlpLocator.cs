@@ -194,7 +194,7 @@ public static class YtDlpLocator
         return null;
     }
 
-    private static IEnumerable<string> GetSearchDirectories()
+    internal static IEnumerable<string> GetSearchDirectories()
     {
         string? path = Environment.GetEnvironmentVariable("PATH");
         if (!string.IsNullOrEmpty(path))

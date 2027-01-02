@@ -131,6 +131,8 @@ public sealed class YtDlpTabViewModel : IToolContext
 
     public IReadOnlyReactiveProperty<bool> IsSlowBuild => _environment.IsSlowBuild;
 
+    public IReadOnlyReactiveProperty<bool> CanAddJsRuntime => _environment.CanAddJsRuntime;
+
     // 0 = 検索, 1 = 履歴
     public ReactiveProperty<int> SelectedTabIndex { get; } = new(0);
 

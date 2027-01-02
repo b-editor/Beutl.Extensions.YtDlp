@@ -28,13 +28,15 @@ UI は Beutl の表示言語に合わせて、日本語、英語、簡体字中�
 - Beutl 2.0.0-preview.25 以降
 - FFmpeg（映像と音声の結合と、音声の m4a への変換に使います。YouTube の動画は多くが映像と音声に分かれて提供されるため、実質的に必須です。Beutl がインストールしたもの（Windows・Linux は `~/.beutl/ffmpeg`、macOS は Homebrew の `ffmpeg@8`）と PATH 上のものから、実際に起動できるものを自動検出します）
 - yt-dlp は、拡張機能か、Beutl の「設定」→「追加コンポーネント」からインストールできます。既に PATH 上にある場合はそれを使います。
+- JavaScript ランタイム（yt-dlp が YouTube の動画の取得に使います）。拡張機能から yt-dlp をインストール・更新すると、Deno も `~/.beutl/yt-dlp` に入ります。Deno の配布がない 32 ビット環境や、Deno の取得に失敗した環境では、yt-dlp だけが入ります。その場合は、[yt-dlp の案内](https://github.com/yt-dlp/yt-dlp/wiki/EJS)に沿って対応するランタイムを別途インストールしてください。パソコンにインストールされている Deno（2.3 以降）と Node.js（22 以降）も自動で検出します。自分で選ぶ場合は、追加引数に `--js-runtimes` を指定してください。
+- YouTube が「HTTP Error 403」を返したときは、yt-dlp のメンテナーが案内している別のクライアント（[yt-dlp#18323](https://github.com/yt-dlp/yt-dlp/issues/18323)）と、既定のクライアントで 1 回ずつ再試行します。追加引数に `--extractor-args` がある場合は、その指定のまま再試行します。
 
 ## 利用上の注意
 
 - この拡張機能は yt-dlp を呼び出すだけのフロントエンドです。ダウンロードするコンテンツの著作権と、各サイトの利用規約は、利用者ご自身の責任で確認してください。
 - 権利者の許諾がないコンテンツや、サイトの利用規約でダウンロードが認められていないコンテンツはダウンロードしないでください。違法にアップロードされたものと知りながら著作物をダウンロードすることは、日本の著作権法で禁止されています。
 - ダウンロードした素材を動画に使う場合も、権利者の許諾やライセンスの条件に従ってください。
-- yt-dlp（[The Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE)）はこの拡張機能に同梱していません。インストールを選んだときに GitHub の公式リリースから取得します。FFmpeg も同梱していません。
+- yt-dlp（[The Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE)）はこの拡張機能に同梱していません。インストールを選んだときに GitHub の公式リリースから取得します。Deno（[MIT License](https://github.com/denoland/deno/blob/main/LICENSE.md)）も同じく同梱せず、yt-dlp のインストール時に GitHub の公式リリースから取得します。FFmpeg も同梱していません。
 
 ## 使い方
 
@@ -57,7 +59,7 @@ Beutl が起動中のときは `beutl-agent` MCP サーバーに、起動して�
 
 | ツール | 内容 |
 | --- | --- |
-| `ytdlp_get_status` | yt-dlp と FFmpeg の有無、yt-dlp のバージョン、保存先と素材フォルダーの場所 |
+| `ytdlp_get_status` | yt-dlp と FFmpeg の有無、JavaScript ランタイム、yt-dlp のバージョン、保存先と素材フォルダーの場所 |
 | `ytdlp_install` | yt-dlp を GitHub の公式リリースからインストール・更新 |
 | `ytdlp_search` | YouTube / SoundCloud / ニコニコ動画 / Bilibili のキーワード検索 |
 | `ytdlp_get_info` | 1 本の動画のタイトル、長さ、利用できる形式 |

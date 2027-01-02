@@ -125,7 +125,7 @@
     <value>安装 yt-dlp</value>
   </data>
   <data name="InstallDescription" xml:space="preserve">
-    <value>将从 GitHub 下载最新版本的 yt-dlp 并安装到以下文件夹。</value>
+    <value>将从 GitHub 下载最新版本的 yt-dlp 并安装到以下文件夹。在支持的环境中，还会添加下载 YouTube 所需的 Deno。</value>
   </data>
   <data name="InstallNotice" xml:space="preserve">
     <value>下载内容前，请自行确认其使用条款和版权要求。</value>
@@ -387,5 +387,14 @@
   </data>
   <data name="YtDlpExitError" xml:space="preserve">
     <value>yt-dlp 已退出，错误代码为 {0}：{1}</value>
+  </data>
+  <data name="JsRuntimeMissing" xml:space="preserve">
+    <value>下载 YouTube 视频需要更新</value>
+  </data>
+  <data name="JsRuntimeMissingHint" xml:space="preserve">
+    <value>更新 yt-dlp 时会一并添加 Deno，即 yt-dlp 用于 YouTube 的 JavaScript 运行时。</value>
+  </data>
+  <data name="RetryingForbidden" xml:space="preserve">
+    <value>YouTube 拒绝了下载 (HTTP 403)。正在重试...</value>
   </data>
 </root>

@@ -125,7 +125,7 @@
     <value>yt-dlp のインストール</value>
   </data>
   <data name="InstallDescription" xml:space="preserve">
-    <value>GitHub の yt-dlp リリースから最新の実行ファイルをダウンロードし、次のフォルダーに保存します。</value>
+    <value>GitHub から最新の yt-dlp をダウンロードし、次のフォルダーに保存します。対応する環境では、YouTube のダウンロードに必要な Deno も追加します。</value>
   </data>
   <data name="InstallNotice" xml:space="preserve">
     <value>ダウンロードするコンテンツの利用規約と著作権は、ご自身の責任でご確認ください。</value>
@@ -387,5 +387,14 @@
   </data>
   <data name="YtDlpExitError" xml:space="preserve">
     <value>yt-dlp がエラーで終了しました (コード {0}): {1}</value>
+  </data>
+  <data name="JsRuntimeMissing" xml:space="preserve">
+    <value>YouTube のダウンロードには更新が必要です</value>
+  </data>
+  <data name="JsRuntimeMissingHint" xml:space="preserve">
+    <value>yt-dlp を更新すると、yt-dlp が YouTube で使う JavaScript ランタイムの Deno も追加されます。</value>
+  </data>
+  <data name="RetryingForbidden" xml:space="preserve">
+    <value>YouTube にダウンロードを拒否されました (HTTP 403)。再試行しています...</value>
   </data>
 </root>

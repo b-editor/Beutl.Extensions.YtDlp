@@ -9,11 +9,13 @@ using Microsoft.Extensions.Logging;
 namespace Beutl.Extensions.YtDlp.Services;
 
 // Runs the yt-dlp executable as a child process.
-public sealed class YtDlpRunner(string executablePath)
+public sealed class YtDlpRunner(string executablePath, JsRuntime? jsRuntime = null)
 {
     private readonly ILogger _logger = Log.CreateLogger<YtDlpRunner>();
 
     public string ExecutablePath { get; } = executablePath;
+
+    public JsRuntime? JsRuntime { get; } = jsRuntime;
 
     public async Task<string> GetVersionAsync(CancellationToken ct = default)
     {
@@ -26,7 +28,7 @@ public sealed class YtDlpRunner(string executablePath)
         string url, string? ffmpegLocation, string? extraArguments, CancellationToken ct = default)
     {
         ProcessResult result = await RunAsync(
-            YtDlpArguments.BuildInfoArguments(url, ffmpegLocation, extraArguments), ffmpegLocation, null, null, ct);
+            YtDlpArguments.WithDefaults(YtDlpArguments.BuildInfoArguments(url, ffmpegLocation, extraArguments), JsRuntime), ffmpegLocation, null, null, ct);
         result.EnsureSuccess();
 
         string json = result.StandardOutput.Trim();
@@ -43,7 +45,8 @@ public sealed class YtDlpRunner(string executablePath)
         string? ffmpegLocation, string? extraArguments, CancellationToken ct = default)
     {
         ProcessResult result = await RunAsync(
-            YtDlpArguments.BuildSearchArguments(provider, query, count, ffmpegLocation, extraArguments),
+            YtDlpArguments.WithDefaults(
+                YtDlpArguments.BuildSearchArguments(provider, query, count, ffmpegLocation, extraArguments), JsRuntime),
             ffmpegLocation, null, null, ct);
         IReadOnlyList<YtDlpSearchResult> results = ParseSearchOutput(
             result.ExitCode, result.StandardOutput, result.StandardError);
@@ -113,12 +116,41 @@ public sealed class YtDlpRunner(string executablePath)
 
         // --print implies --quiet, and in quiet mode yt-dlp writes post-processor progress (and other
         // screen output) to stderr while download progress and --print go to stdout. Parse both.
-        ProcessResult result = await RunAsync(
-            YtDlpArguments.BuildDownloadArguments(request),
+        IReadOnlyList<string> arguments = YtDlpArguments.BuildDownloadArguments(request);
+        Task<ProcessResult> Attempt(string? youTubeClients) => RunAsync(
+            YtDlpArguments.WithDefaults(arguments, JsRuntime, youTubeClients),
             request.FFmpegLocation,
             HandleLine,
             HandleLine,
             ct);
+
+        ProcessResult result = await Attempt(null);
+
+        // YouTube refuses some of the URLs it hands out with 403, and yt-dlp does not retry that itself. Extracting
+        // again gives new URLs: first from other clients, then once more from the default ones, as the others may
+        // lack a format that was picked.
+        bool hasFiles;
+        lock (files) hasFiles = files.Count > 0;
+        if (IsForbidden(result) && !hasFiles && YtDlpArguments.IsYouTubeUrl(request.Url))
+        {
+            // The warning alone is not enough to tell, as `--no-warnings` hides it.
+            bool hasJsRuntime = YtDlpArguments.EnablesJsRuntime(YtDlpArguments.WithDefaults(arguments, JsRuntime))
+                                && !result.StandardError.Contains("No supported JavaScript runtime", StringComparison.Ordinal);
+            string?[] retries = [YtDlpArguments.GetFallbackYouTubeClients(hasJsRuntime), null];
+            foreach (string? clients in retries)
+            {
+                _logger.LogWarning("YouTube answered 403; retrying with clients {Clients}", clients ?? "default");
+                onLog?.Invoke(Strings.RetryingForbidden);
+                ProcessResult retry = await Attempt(clients);
+                if (retry.ExitCode == 0 || IsForbidden(retry))
+                {
+                    result = retry;
+                }
+
+                if (retry.ExitCode == 0) break;
+            }
+        }
+
         if (result.ExitCode != 0
             && request.FFmpegLocation == null
             && result.StandardError.Contains("Requested format is not available", StringComparison.Ordinal))
@@ -142,7 +174,8 @@ public sealed class YtDlpRunner(string executablePath)
                     Strings.NoOutputPath, result.ExitCode, result.StandardError);
             }
 
-            reported = files.ToArray();
+            // A retry reports again the files that the attempt before it finished.
+            reported = files.Distinct().ToArray();
         }
 
         if (FindMissingOutputError(reported) is { } error)
@@ -152,6 +185,9 @@ public sealed class YtDlpRunner(string executablePath)
 
         return reported;
     }
+
+    private static bool IsForbidden(ProcessResult result)
+        => result.ExitCode != 0 && result.StandardError.Contains("HTTP Error 403", StringComparison.Ordinal);
 
     // yt-dlp exits successfully and still prints the merged path when it could not merge (no usable
     // ffmpeg), leaving only the "<name>.fNNN.<ext>" parts. Catch that here instead of reporting success.

@@ -14,6 +14,7 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
     private static readonly ILogger s_logger = Log.CreateLogger<YtDlpEnvironment>();
     private static readonly Lazy<YtDlpEnvironment> s_fallback = new(() => new YtDlpEnvironment(RestoreSavedSettings()));
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private JsRuntime? _jsRuntime;
 
     // The one that the extensions of this package share. Without YtDlpExtension (the installed MCP server loads only the tools and
     // what they install) nothing restores the settings the editor saved for it, so they are read from the profile here.
@@ -32,6 +33,11 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
     // True when the extension-managed install is the single-file build (slow to start).
     public ReactiveProperty<bool> IsSlowBuild { get; } = new();
 
+    public JsRuntime? JsRuntime => _jsRuntime;
+
+    // True when installing yt-dlp again would bring the JavaScript runtime that YouTube needs.
+    public ReactiveProperty<bool> CanAddJsRuntime { get; } = new();
+
     public ReactiveProperty<bool> IsRefreshing { get; } = new();
 
     // False until the first detection has finished; lets the UI avoid showing "not found" while
@@ -49,6 +55,7 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
                 string? executable = YtDlpLocator.ResolveExecutable(Settings.ExecutablePath.Value);
                 string? ffmpeg = YtDlpLocator.ResolveFFmpegLocation(Settings.FFmpegPath.Value);
                 string? version = null;
+                JsRuntime? jsRuntime = null;
 
                 if (executable != null)
                 {
@@ -68,6 +75,18 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
                     }
                 }
 
+                bool usesJsRuntime = executable != null && Services.JsRuntime.IsSupportedBy(version);
+                if (usesJsRuntime)
+                {
+                    jsRuntime = Services.JsRuntime.Resolve();
+                }
+
+                _jsRuntime = jsRuntime;
+                CanAddJsRuntime.Value = usesJsRuntime
+                                        && jsRuntime == null
+                                        && string.IsNullOrWhiteSpace(Settings.ExecutablePath.Value)
+                                        && YtDlpReleaseAssets.GetAssetName() != null
+                                        && YtDlpReleaseAssets.GetDenoAssetName() != null;
                 ExecutablePath.Value = executable;
                 FFmpegLocation.Value = ffmpeg;
                 Version.Value = version;
@@ -77,8 +96,8 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
                                     && !YtDlpLocator.IsUnpackagedBuild(executable);
 
                 s_logger.LogInformation(
-                    "yt-dlp: {Executable} ({Version}), ffmpeg: {FFmpeg}",
-                    executable ?? "(not found)", version ?? "-", ffmpeg ?? "(PATH)");
+                    "yt-dlp: {Executable} ({Version}), ffmpeg: {FFmpeg}, JavaScript runtime: {JsRuntime}",
+                    executable ?? "(not found)", version ?? "-", ffmpeg ?? "(PATH)", jsRuntime?.Argument ?? "(not found)");
             }
             finally
             {
@@ -91,7 +110,7 @@ public sealed class YtDlpEnvironment(YtDlpSettings settings)
 
     public YtDlpRunner? CreateRunner()
     {
-        return ExecutablePath.Value is { } path ? new YtDlpRunner(path) : null;
+        return ExecutablePath.Value is { } path ? new YtDlpRunner(path, _jsRuntime) : null;
     }
 
     private static YtDlpSettings RestoreSavedSettings()
